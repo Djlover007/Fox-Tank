@@ -15,6 +15,20 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Rect;
+import com.getcapacitor.JSArray;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.Iterator;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.net.Uri;
@@ -236,7 +250,17 @@ public class TankPlugin extends Plugin {
                 ch.setDescription("Meldet, wenn Sprit unter deinen Wunschpreis faellt");
                 nm.createNotificationChannel(ch);
             }
+            if (nm != null && nm.getNotificationChannel("service") == null) {
+                NotificationChannel ch2 = new NotificationChannel("service", "Auto-Erinnerungen", NotificationManager.IMPORTANCE_DEFAULT);
+                ch2.setDescription("HU, Oelwechsel, Reifenwechsel");
+                nm.createNotificationChannel(ch2);
+            }
         }
+    }
+
+    static int statIcon(Context c) {
+        int id = c.getResources().getIdentifier("ic_stat_fox", "drawable", c.getPackageName());
+        return id != 0 ? id : android.R.drawable.ic_dialog_info;
     }
 
     static boolean canNotify(Context c) {
@@ -248,6 +272,10 @@ public class TankPlugin extends Plugin {
     }
 
     static void notify(Context c, int id, String title, String text) {
+        notify(c, id, title, text, CHANNEL);
+    }
+
+    static void notify(Context c, int id, String title, String text, String channel) {
         ensureChannel(c);
         if (!canNotify(c)) {
             return;
@@ -256,8 +284,8 @@ public class TankPlugin extends Plugin {
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent pi = PendingIntent.getActivity(c, 0, open, fl);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, channel)
+            .setSmallIcon(statIcon(c))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
@@ -456,5 +484,161 @@ public class TankPlugin extends Plugin {
                 }
             }
         }).start();
+    }
+
+    // ---------- Texterkennung (Quittung) ----------
+    @PluginMethod
+    public void ocr(final PluginCall call) {
+        String data = call.getString("data", "");
+        if (data == null) {
+            data = "";
+        }
+        int comma = data.indexOf(',');
+        if (data.startsWith("data:") && comma > 0) {
+            data = data.substring(comma + 1);
+        }
+        Bitmap bm;
+        try {
+            byte[] b = Base64.decode(data, Base64.DEFAULT);
+            bm = BitmapFactory.decodeByteArray(b, 0, b.length);
+        } catch (Exception e) {
+            bm = null;
+        }
+        if (bm == null) {
+            call.reject("Bild nicht lesbar");
+            return;
+        }
+        try {
+            TextRecognizer rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+            rec.process(InputImage.fromBitmap(bm, 0))
+                .addOnSuccessListener(t -> {
+                    JSArray lines = new JSArray();
+                    for (Text.TextBlock bl : t.getTextBlocks()) {
+                        for (Text.Line ln : bl.getLines()) {
+                            JSObject o = new JSObject();
+                            o.put("t", ln.getText());
+                            Rect r = ln.getBoundingBox();
+                            if (r != null) {
+                                o.put("x", r.left);
+                                o.put("y", r.top);
+                                o.put("h", r.height());
+                                o.put("w", r.width());
+                            }
+                            lines.put(o);
+                        }
+                    }
+                    JSObject res = new JSObject();
+                    res.put("text", t.getText());
+                    res.put("lines", lines);
+                    call.resolve(res);
+                })
+                .addOnFailureListener(e -> call.reject("Texterkennung fehlgeschlagen: " + e.getMessage()));
+        } catch (Exception e) {
+            call.reject("Texterkennung nicht verfuegbar: " + e.getMessage());
+        }
+    }
+
+    // ---------- Preisverlauf ----------
+    // hist: {"stationId": [[minuten, e5, e10, diesel], ...]}, max. 35 Tage
+    static synchronized void addHistory(Context c, JSONObject prices) {
+        try {
+            SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            JSONObject h = new JSONObject(sp.getString("hist", "{}"));
+            long now = System.currentTimeMillis() / 60000L;
+            long cut = now - 35L * 24 * 60;
+            Iterator<String> it = prices.keys();
+            while (it.hasNext()) {
+                String id = it.next();
+                JSONObject p = prices.optJSONObject(id);
+                if (p == null || !"open".equals(p.optString("status"))) {
+                    continue;
+                }
+                JSONArray old = h.optJSONArray(id);
+                JSONArray arr = new JSONArray();
+                long lastT = -1;
+                if (old != null) {
+                    for (int i = 0; i < old.length(); i++) {
+                        JSONArray pt = old.optJSONArray(i);
+                        if (pt != null && pt.optLong(0) >= cut) {
+                            arr.put(pt);
+                            lastT = pt.optLong(0);
+                        }
+                    }
+                }
+                if (lastT >= 0 && now - lastT < 10) {
+                    continue;
+                }
+                JSONArray pt = new JSONArray();
+                pt.put(now);
+                pt.put(p.opt("e5") instanceof Number ? p.optDouble("e5") : 0);
+                pt.put(p.opt("e10") instanceof Number ? p.optDouble("e10") : 0);
+                pt.put(p.opt("diesel") instanceof Number ? p.optDouble("diesel") : 0);
+                arr.put(pt);
+                while (arr.length() > 2000) {
+                    arr.remove(0);
+                }
+                h.put(id, arr);
+            }
+            sp.edit().putString("hist", h.toString()).apply();
+        } catch (Exception e) {
+            // ignorieren
+        }
+    }
+
+    @PluginMethod
+    public void addHist(PluginCall call) {
+        try {
+            addHistory(getContext(), new JSONObject(call.getString("prices", "{}")));
+        } catch (Exception e) {
+            // ignorieren
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void getHist(PluginCall call) {
+        SharedPreferences sp = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSObject r = new JSObject();
+        r.put("hist", sp.getString("hist", "{}"));
+        call.resolve(r);
+    }
+
+    // ---------- Widget ----------
+    @PluginMethod
+    public void setWidget(PluginCall call) {
+        Context c = getContext();
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("w_title", call.getString("title", "Fox Tank"))
+            .putString("w_price", call.getString("price", "–"))
+            .putString("w_sub", call.getString("sub", ""))
+            .putLong("w_time", System.currentTimeMillis())
+            .apply();
+        FoxWidget.pushAll(c);
+        call.resolve();
+    }
+
+    // ---------- Erinnerungen (HU, Oelwechsel, Reifen) ----------
+    @PluginMethod
+    public void setReminders(PluginCall call) {
+        Context c = getContext();
+        String list = call.getString("list", "[]");
+        int km = call.getInt("km", 0);
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("rems", list).putInt("km", km).apply();
+        WorkManager wm = WorkManager.getInstance(c);
+        boolean any = false;
+        try {
+            any = new JSONArray(list).length() > 0;
+        } catch (Exception e) {
+            // ignorieren
+        }
+        if (!any) {
+            wm.cancelUniqueWork("fox_tank_rem");
+        } else {
+            ensureChannel(c);
+            PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(ReminderWorker.class, 12, TimeUnit.HOURS)
+                .setInitialDelay(1, TimeUnit.MINUTES).build();
+            wm.enqueueUniquePeriodicWork("fox_tank_rem", ExistingPeriodicWorkPolicy.KEEP, req);
+        }
+        call.resolve();
     }
 }

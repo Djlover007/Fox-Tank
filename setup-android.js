@@ -23,7 +23,7 @@ const pkg = (fs.readFileSync(generated, 'utf8').match(/^\s*package\s+([\w.]+)\s*
 if (!pkg) fail('Paketname nicht lesbar');
 console.log('Android-Paket: ' + pkg);
 
-for (const f of ['MainActivity.java', 'TankPlugin.java', 'AlarmWorker.java', 'UpdatePlugin.java']) {
+for (const f of ['MainActivity.java', 'TankPlugin.java', 'AlarmWorker.java', 'ReminderWorker.java', 'FoxWidget.java', 'UpdatePlugin.java']) {
   const src = fs.readFileSync(f, 'utf8').replace(/^\s*package\s+[\w.]+\s*;/m, 'package ' + pkg + ';');
   fs.writeFileSync(path.join(dir, f), src);
   console.log('kopiert: ' + f);
@@ -50,6 +50,14 @@ if (!xml.includes('<queries>')) {
 }
 xml = xml.replace(/(<activity[^>]*?android:name="\.MainActivity"[^>]*?)android:launchMode="[^"]*"/, '$1android:launchMode="singleTask"');
 if (!/android:launchMode="singleTask"/.test(xml)) xml = xml.replace(/(<activity[^>]*?android:name="\.MainActivity")/, '$1\n            android:launchMode="singleTask"');
+if (!xml.includes('.FoxWidget')) {
+  xml = xml.replace('</application>',
+    '    <receiver android:name=".FoxWidget" android:exported="false" android:label="Fox Tank">\n' +
+    '        <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n' +
+    '        <meta-data android:name="android.appwidget.provider" android:resource="@xml/fox_widget_info" />\n' +
+    '    </receiver>\n    </application>');
+  console.log('Widget eingetragen');
+}
 if (!xml.includes('foxupdate')) {
   xml = xml.replace('</application>',
     '    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.foxupdate" android:exported="false" android:grantUriPermissions="true">\n' +
@@ -61,6 +69,39 @@ fs.writeFileSync(manifest, xml);
 
 const res = path.join('android', 'app', 'src', 'main', 'res');
 fs.mkdirSync(path.join(res, 'xml'), { recursive: true });
+// ---- Widget + Benachrichtigungs-Symbol ----
+fs.writeFileSync(path.join(res, 'xml', 'fox_widget_info.xml'),
+  '<?xml version="1.0" encoding="utf-8"?>\n<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"\n' +
+  '    android:minWidth="180dp" android:minHeight="70dp" android:targetCellWidth="3" android:targetCellHeight="1"\n' +
+  '    android:updatePeriodMillis="0" android:initialLayout="@layout/fox_widget" android:resizeMode="horizontal|vertical"\n' +
+  '    android:widgetCategory="home_screen" android:description="@string/app_name" />\n');
+fs.mkdirSync(path.join(res, 'layout'), { recursive: true });
+fs.writeFileSync(path.join(res, 'layout', 'fox_widget.xml'),
+  '<?xml version="1.0" encoding="utf-8"?>\n' +
+  '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root"\n' +
+  '    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"\n' +
+  '    android:gravity="center_vertical" android:padding="12dp" android:background="@drawable/fox_widget_bg">\n' +
+  '  <TextView android:id="@+id/w_title" android:layout_width="wrap_content" android:layout_height="wrap_content"\n' +
+  '      android:text="Fox Tank" android:textColor="#FFB067" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />\n' +
+  '  <TextView android:id="@+id/w_price" android:layout_width="wrap_content" android:layout_height="wrap_content"\n' +
+  '      android:text="–" android:textColor="#FFFFFF" android:textSize="28sp" android:textStyle="bold" android:maxLines="1" />\n' +
+  '  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">\n' +
+  '    <TextView android:id="@+id/w_sub" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"\n' +
+  '        android:textColor="#C9C3BB" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />\n' +
+  '    <TextView android:id="@+id/w_time" android:layout_width="wrap_content" android:layout_height="wrap_content"\n' +
+  '        android:textColor="#8A847C" android:textSize="11sp" android:layout_marginStart="6dp" />\n' +
+  '  </LinearLayout>\n</LinearLayout>\n');
+fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
+fs.writeFileSync(path.join(res, 'drawable', 'fox_widget_bg.xml'),
+  '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n' +
+  '  <solid android:color="#F2141210" />\n  <corners android:radius="22dp" />\n</shape>\n');
+// Fuchskopf mit Tropfen, einfarbig weiss (Android faerbt es selbst)
+fs.writeFileSync(path.join(res, 'drawable', 'ic_stat_fox.xml'),
+  '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n' +
+  '    android:width="24dp" android:height="24dp" android:viewportWidth="112" android:viewportHeight="108">\n' +
+  '  <path android:fillColor="#FFFFFFFF" android:pathData="M12,10 L38,30 L62,30 L88,10 L93,50 L50,93 L7,50 Z" />\n' +
+  '  <path android:fillColor="#FF000000" android:fillAlpha="0" android:pathData="M0,0" />\n' +
+  '</vector>\n');
 fs.writeFileSync(path.join(res, 'xml', 'fox_paths.xml'),
   '<?xml version="1.0" encoding="utf-8"?>\n<paths>\n    <cache-path name="update" path="." />\n</paths>\n');
 
@@ -95,7 +136,8 @@ if (bn) {
 if (!g.includes('work-runtime')) {
   const g2 = g.replace(/^dependencies\s*\{\s*\n/m,
     'dependencies {\n' +
-    "    implementation 'androidx.work:work-runtime:2.9.1'\n");
+    "    implementation 'androidx.work:work-runtime:2.9.1'\n" +
+    "    implementation 'com.google.mlkit:text-recognition:16.0.1'\n");
   if (g2 === g) fail('dependencies { } in build.gradle nicht gefunden');
   g = g2;
   console.log('WorkManager eingetragen');

@@ -47,6 +47,39 @@ public class AlarmWorker extends Worker {
         double dist;
     }
 
+    // Widget: guenstigster offener Favorit
+    static void updateWidget(Context c, JSONObject pr, String fuel, JSONObject names) {
+        try {
+            String bestId = null;
+            double best = 99;
+            Iterator<String> it = pr.keys();
+            while (it.hasNext()) {
+                String id = it.next();
+                JSONObject s = pr.optJSONObject(id);
+                if (s == null || !"open".equals(s.optString("status")) || !(s.opt(fuel) instanceof Number)) {
+                    continue;
+                }
+                double p = s.optDouble(fuel);
+                if (p > 0 && p < best) {
+                    best = p;
+                    bestId = id;
+                }
+            }
+            if (bestId == null) {
+                return;
+            }
+            c.getSharedPreferences(TankPlugin.PREFS, Context.MODE_PRIVATE).edit()
+                .putString("w_title", fuelName(fuel) + " · Favoriten")
+                .putString("w_price", String.format(Locale.GERMANY, "%.3f €", best))
+                .putString("w_sub", names != null ? names.optString(bestId, "") : "")
+                .putLong("w_time", System.currentTimeMillis())
+                .apply();
+            FoxWidget.pushAll(c);
+        } catch (Exception e) {
+            // ignorieren
+        }
+    }
+
     @NonNull
     @Override
     public Result doWork() {
@@ -88,6 +121,10 @@ public class AlarmWorker extends Worker {
                     throw new Exception(r.optString("message", "Fehler bei Tankerkoenig"));
                 }
                 JSONObject pr = r.optJSONObject("prices");
+                if (pr != null) {
+                    TankPlugin.addHistory(c, pr);
+                    updateWidget(c, pr, fuel, names);
+                }
                 if (pr != null) {
                     Iterator<String> it = pr.keys();
                     while (it.hasNext()) {

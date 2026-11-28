@@ -248,6 +248,25 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .ph{display:flex;flex-direction:column;gap:8px}
 .ph img{max-width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:var(--surface2);align-self:flex-start}
 .btn .i{flex:none}
+.seg.sub button{font-size:13.5px;padding:8px 2px}
+.bdg{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;padding:0 4px;margin-left:2px}
+.btn.scan{background:var(--accent-soft);color:var(--accent);font-weight:800}
+.hb{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center;font-size:13.5px}
+.hb div{height:10px;background:var(--surface2);border-radius:5px;overflow:hidden}.hb i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.rem{display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:16px;padding:12px 12px 12px 14px;border-left:5px solid var(--good);cursor:pointer}
+.rem.soon{border-left-color:#e0a100}.rem.over{border-left-color:var(--bad)}
+.rem .tx{flex:1;min-width:0}.rem .tx b{display:block}.rem .tx small{color:var(--muted);font-size:13px}
+.tag.good{background:var(--good-soft);color:var(--good)}
+.hbars{display:flex;align-items:flex-end;gap:2px;height:62px;margin-top:6px}
+.hbars i{flex:1;background:var(--accent);opacity:.45;border-radius:3px 3px 1px 1px}.hbars i.best{opacity:1;background:var(--good)}.hbars i.no{background:var(--line);opacity:1}
+.hlab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:600}
+.hchart{width:100%;height:90px;display:block}.hchart .ht{font-size:10px;fill:var(--muted)}
+.save{font-size:12px;font-weight:800;color:var(--good);background:var(--good-soft);border-radius:999px;padding:1px 7px}
+.qp{display:flex;gap:6px;flex-wrap:wrap}
+.qp .chip .i{width:16px;height:16px;vertical-align:-3px;margin-right:3px}
+.fav .best{font-size:12.5px;color:var(--muted)}.fav .best b{color:var(--fg)}
+.chip .i{width:16px;height:16px;vertical-align:-3px;margin-right:2px}
+.srow a{color:var(--accent);font-weight:700}
 .fab{position:sticky;bottom:6px;align-self:center;box-shadow:0 8px 22px var(--shadow)}
 </style>
 </head>
@@ -274,6 +293,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
     <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3a4 4 0 0 0-5-5L4 12l2.7-2.7a4 4 0 0 0 5-5z" transform="scale(.9) translate(1 0)"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></symbol>
+    <symbol id="i-work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
   </defs>
 </svg>
@@ -427,6 +450,7 @@ async function loadNear(force){
       return {id:s.id,name:titleCase(s.name),brand:String(s.brand||'').trim(),street:titleCase(s.street),houseNumber:s.houseNumber,postCode:s.postCode,place:titleCase(s.place),lat:s.lat,lng:s.lng,dist:s.dist,e5:s.e5,e10:s.e10,diesel:s.diesel,isOpen:s.isOpen};
     })};
     save('ft-near',near);
+    if(!favs.length)pushWidget();
   }catch(e){
     var m=errText(e);
     lastErr=/permission/i.test(m)?'Fox Tank darf deinen Standort nicht sehen. Erlaube den Standort oder such einen Ort aus.':m;
@@ -451,7 +475,7 @@ function stRow(s,r){
   return '<div class="st'+(s.isOpen?'':' closed')+'" data-act="station" data-id="'+esc(s.id)+'">'+
     '<div class="pbox '+(s.isOpen?lvl(p,r):'')+'"><div class="p">'+pr(p)+'</div><small>'+FUEL[f]+'</small></div>'+
     '<div class="tx"><b>'+esc(title(s))+'</b><small>'+esc(addr(s))+'</small>'+
-    '<span class="meta"><span class="dot'+(s.isOpen?'':' off')+'"></span>'+(s.isOpen?'Geöffnet':'Geschlossen')+' · '+km(s.dist)+'</span></div>'+
+    '<span class="meta"><span class="dot'+(s.isOpen?'':' off')+'"></span>'+(s.isOpen?'Geöffnet':'Geschlossen')+' · '+km(s.dist)+(function(){var d=detour(s);return d&&!d.same&&d.net>=0.5?' <span class="save">+'+eur(d.net)+'</span>':'';})()+'</span></div>'+
     '<button class="ib star'+(isFav(s.id)?' on':'')+'" data-act="fav" data-id="'+esc(s.id)+'" aria-label="Favorit">'+ic('star')+'</button></div>';
 }
 function demoBox(){
@@ -462,6 +486,7 @@ function viewNear(){
   var h=demoBox();
   h+='<div class="box"><div class="where"><div class="pin">'+ic(set.place?'pin':'loc')+'</div><div class="tx"><b>'+esc(pos?pos.name:(set.place?set.place.name:'Standort wird gesucht'))+'</b><small>Umkreis '+set.rad+' km'+(near?' · '+ago(near.at):'')+'</small></div>'+
     '<button class="ib" data-act="locate" aria-label="Mein Standort">'+ic('loc')+'</button><button class="ib" data-act="placesearch" aria-label="Ort suchen">'+ic('search')+'</button></div>'+
+    '<div class="qp">'+chip('qplace','here',ic('loc')+'Hier',!set.place)+chip('qplace','home',ic('home')+'Zuhause',!!(set.place&&set.places&&set.places.home&&set.place.name===set.places.home.name&&set.place.lat===set.places.home.lat))+chip('qplace','work',ic('work')+'Arbeit',!!(set.place&&set.places&&set.places.work&&set.place.name===set.places.work.name&&set.place.lat===set.places.work.lat))+'</div>'+
     '<div class="seg">'+FUELS.map(function(k){return '<button data-act="fuel" data-k="'+k+'" aria-pressed="'+(set.fuel===k)+'">'+FUEL[k]+'</button>';}).join('')+'</div>'+
     '<div class="row" style="justify-content:space-between"><div class="chips">'+[2,5,10,25].map(function(r){return chip('rad',r,r+' km',set.rad===r);}).join('')+'</div></div>'+
     '<div class="row" style="justify-content:space-between"><div class="chips">'+chip('sort','price','Günstigste',set.sort==='price')+chip('sort','dist','Nächste',set.sort==='dist')+'</div>'+
@@ -534,6 +559,9 @@ async function stationSheet(id){
       '<div class="status"><span class="dot'+(x.isOpen?'':' off')+'"></span>'+(x.isOpen?'Jetzt geöffnet':'Jetzt geschlossen')+(d&&d.wholeDay?' · rund um die Uhr':'')+'</div>';
     if(d&&d.openingTimes&&d.openingTimes.length)h+='<div class="srow"><b>Öffnungszeiten</b><div class="otimes">'+d.openingTimes.map(function(o){return '<span>'+esc(o.text)+'</span><span>'+esc(String(o.start).slice(0,5))+' – '+esc(String(o.end).slice(0,5))+'</span>';}).join('')+'</div></div>';
     else if(!d)h+='<div class="srow"><small><span class="spin"></span> Öffnungszeiten werden geladen …</small></div>';
+    h+=detourBox(s);
+    if(isFav(id)&&hist){var pt=pattern([id],set.fuel),hc=histChart(id,set.fuel);h+='<div class="srow"><b>Preisverlauf '+FUEL[set.fuel]+'</b>'+(hc||'')+'<small>'+patternText(pt)+'</small>'+hourBars(pt)+'</div>';}
+    else if(isFav(id))h+='<div class="srow"><small><span class="spin"></span> Preisverlauf wird geladen …</small></div>';
     h+='<div class="row"><button class="btn pri" style="flex:1" data-act="navi" data-id="'+esc(id)+'">'+ic('nav')+'Route</button>'+
       '<button class="btn" style="flex:1" data-act="fav" data-id="'+esc(id)+'">'+ic('star')+(isFav(id)?'Favorit ✓':'Favorit')+'</button></div>'+
       '<button class="btn wide" data-act="gmaps" data-id="'+esc(id)+'">'+ic('map')+'In Google Maps zeigen</button>'+
@@ -541,6 +569,7 @@ async function stationSheet(id){
     return h;
   }
   openSheet(body(DAYS[id]));$('#sheet').dataset.sid=id;
+  if(isFav(id)&&!hist){await loadHist();if($('#sheet').classList.contains('open')&&$('#sheet').dataset.sid===id){openSheet(body(DAYS[id]));$('#sheet').dataset.sid=id;}}
   if(DAYS[id])return;
   try{
     var j=await api('detail.php',{id:id});var d=j.station;
@@ -571,6 +600,8 @@ async function loadFavPrices(force){
   try{
     var j=await api('prices.php',{ids:favs.map(function(f){return f.id;}).join(',')});
     favPrices={at:Date.now(),prices:j.prices||{}};save('ft-favp',favPrices);
+    if(!isDemo())await recordHist(favPrices.prices);
+    pushWidget();if(!hist)await loadHist();
   }catch(e){toast(errText(e),5000);}
   favBusy=false;render();
 }
@@ -579,6 +610,7 @@ function viewFav(){
   if(!favs.length)return h+'<div class="empty"><svg class="i">'+'<use href="#i-star"/></svg><b>Noch keine Favoriten</b>Tipp bei einer Tankstelle auf den Stern. Bis zu 10 Stück, ihre Preise siehst du hier auf einen Blick.<button class="btn pri" data-act="tab" data-k="near">Tankstellen suchen</button></div>';
   if(favPrices)h+='<p class="hint">Stand: '+ago(favPrices.at)+'</p>';
   h+=avgBox(null);
+  if(hist&&!isDemo()){var pt=pattern(favs.map(function(f){return f.id;}),set.fuel);h+='<div class="box"><p class="lbl" style="margin:0">Beste Tankzeit · '+FUEL[set.fuel]+'</p><small style="color:var(--muted);font-size:13.5px">'+patternText(pt)+'</small>'+hourBars(pt)+(alarm.on?'':'<small class="hint">Tipp: Mit eingeschaltetem Preis-Alarm sammelt Fox Tank die Preise auch im Hintergrund, dann wird die Auswertung schneller genau.</small>')+'</div>';}
   var P=favPrices&&favPrices.prices||{};
   var low={};FUELS.forEach(function(k){var m=99;favs.forEach(function(f){var p=P[f.id];if(p&&p.status==='open'&&n(p[k])&&p[k]<m)m=p[k];});low[k]=m;});
   var l=favs.slice();
@@ -697,73 +729,68 @@ function shrink(file){return new Promise(function(ok,no){
 
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 (function(){var ch=false;book.forEach(function(x){if(!x.id){x.id=uid();ch=true;}});if(ch)save('ft-book',book);})();
-var bookFilter='all';
-function bizSum(year){return book.filter(function(x){return x.biz&&String(x.d).slice(0,4)===String(year);}).reduce(function(s,x){return s+(x.t||0);},0);}
+var bookFilter='all',bookSub=load('ft-bsub','fuel');
+var trips=load('ft-trips',[]),costs=load('ft-costs',[]),rems=load('ft-rems',[]);
+function saveTrips(){trips.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0;});save('ft-trips',trips);}
+function saveCosts(){costs.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0;});save('ft-costs',costs);}
+function saveRems(){save('ft-rems',rems);syncRems();}
+var CATS=['Werkstatt','Wäsche','Versicherung','Kfz-Steuer','Reifen','Parken','Maut','Zubehör','Sonstiges'];
+function rate(){return set.kmRate||0.30;}
+function tripKm(t){return (t.km||0)*(t.ret?2:1);}
+function curKm(){var m=0;book.forEach(function(x){if(x.km>m)m=x.km;});costs.forEach(function(x){if(x.km>m)m=x.km;});return m;}
+function inYear(x,y){return String(x.d).slice(0,4)===String(y);}
+function bizSum(year){return book.filter(function(x){return x.biz&&inYear(x,year);}).reduce(function(s,x){return s+(x.t||0);},0);}
 function lastBackup(){return Number(load('ft-backup',0))||0;}
+function hasData(){return book.length||trips.length||costs.length||rems.length;}
 
+/* ================= Tankbuch-Ansicht mit 4 Bereichen ================= */
 function viewBook(){
-  var h='<div class="row" style="justify-content:space-between"><h2>Tankbuch</h2><div class="row"><button class="ib" data-act="exportsheet" aria-label="Export und Sicherung">'+ic('share')+'</button><button class="btn sm pri" data-act="newentry">'+ic('plus')+'Eintragen</button></div></div>';
-  if(!book.length)return h+'<div class="empty"><svg class="i"><use href="#i-book"/></svg><b>Noch nichts eingetragen</b>Trag nach dem Tanken Liter, Preis und Kilometerstand ein. Fox Tank rechnet dir Verbrauch und Kosten aus.<button class="btn pri" data-act="newentry">'+ic('plus')+'Erste Tankfüllung</button><button class="btn" data-act="importbackup">Sicherung einlesen</button></div>';
+  var h='<div class="row" style="justify-content:space-between"><h2>Tankbuch</h2><button class="ib" data-act="exportsheet" aria-label="Export und Sicherung">'+ic('share')+'</button></div>';
+  var due=remsDue().length;
+  h+='<div class="seg sub">'+[['fuel','Tanken'],['trips','Fahrten'],['costs','Kosten'],['service','Service'+(due?' <span class="bdg">'+due+'</span>':'')]].map(function(p){return '<button data-act="bsub" data-k="'+p[0]+'" aria-pressed="'+(bookSub===p[0])+'">'+p[1]+'</button>';}).join('')+'</div>';
   var lb=lastBackup();
-  if(Date.now()-lb>30*86400e3)h+='<div class="demo"><div><b>'+(lb?'Letzte Sicherung '+ago(lb)+'.':'Noch keine Sicherung.')+'</b> Sichere dein Tankbuch, damit nichts verloren geht.</div><button class="btn sm pri" data-act="exportsheet">Sichern</button></div>';
+  if(hasData()&&Date.now()-lb>30*86400e3&&!(isNative()&&set.autoBackup!==false))h+='<div class="demo"><div><b>'+(lb?'Letzte Sicherung '+ago(lb)+'.':'Noch keine Sicherung.')+'</b> Sichere dein Tankbuch, damit nichts verloren geht.</div><button class="btn sm pri" data-act="exportsheet">Sichern</button></div>';
+  if(bookSub==='trips')return h+viewTrips();
+  if(bookSub==='costs')return h+viewCosts();
+  if(bookSub==='service')return h+viewService();
+  return h+viewFuel();
+}
+function viewFuel(){
+  var h='<button class="btn pri wide" data-act="newentry">'+ic('plus')+'Tankfüllung eintragen</button>';
+  if(!book.length)return h+'<div class="empty"><svg class="i"><use href="#i-book"/></svg><b>Noch nichts eingetragen</b>Trag nach dem Tanken Liter, Preis und Kilometerstand ein, oder scanne einfach die Quittung. Fox Tank rechnet dir Verbrauch und Kosten aus.<button class="btn" data-act="importbackup">Sicherung einlesen</button></div>';
   var s=stats(),m=months(),mx=Math.max.apply(null,m.map(function(x){return x.v;}))||1,cur=m[m.length-1],yr=new Date().getFullYear(),bz=bizSum(yr);
   h+='<div class="stat">'+
     '<div><small>Ø Verbrauch</small><b>'+(s.cons?num(s.cons,1):'–')+'<i>l/100 km</i></b></div>'+
     '<div><small>Diesen Monat</small><b>'+eur(cur.v)+'</b></div>'+
     '<div><small>Ø Literpreis</small><b>'+(s.avgP?num(s.avgP,3):'–')+'<i>€</i></b></div>'+
     '<div><small>Gesamt ('+s.n+'×)</small><b>'+eur(s.tot,0)+'</b></div>'+
-    (bz?'<div style="grid-column:1/-1" data-act="exportsheet"><small>Geschäftlich '+yr+' · für den Steuerberater</small><b>'+eur(bz)+'</b></div>':'')+'</div>';
+    (bz?'<div style="grid-column:1/-1" data-act="exportsheet"><small>Sprit geschäftlich '+yr+' · für den Steuerberater</small><b>'+eur(bz)+'</b></div>':'')+'</div>';
   if(!s.cons)h+='<p class="hint">Für den Verbrauch: zweimal voll tanken und jeweils den Kilometerstand eintragen.</p>';
-  h+='<div class="box"><p class="lbl" style="margin:0">Kosten pro Monat</p><div class="bars">'+m.map(function(x,i){return '<div class="bc'+(i===m.length-1?' now':'')+'"><span class="bv">'+(x.v?Math.round(x.v)+' €':'')+'</span><div class="b" style="height:'+Math.round(x.v/mx*90)+'%"></div><span class="bl">'+esc(x.lab)+'</span></div>';}).join('')+'</div></div>';
+  h+='<div class="box"><p class="lbl" style="margin:0">Spritkosten pro Monat</p><div class="bars">'+m.map(function(x,i){return '<div class="bc'+(i===m.length-1?' now':'')+'"><span class="bv">'+(x.v?Math.round(x.v)+' €':'')+'</span><div class="b" style="height:'+Math.round(x.v/mx*90)+'%"></div><span class="bl">'+esc(x.lab)+'</span></div>';}).join('')+'</div></div>';
   h+='<div class="chips">'+chip('bfilter','all','Alle',bookFilter==='all')+chip('bfilter','biz','Geschäftlich',bookFilter==='biz')+chip('bfilter','priv','Privat',bookFilter==='priv')+'</div>';
   var list=book.map(function(x,i){return [x,i];}).filter(function(p){return bookFilter==='all'||(bookFilter==='biz'?p[0].biz:!p[0].biz);});
   if(!list.length)h+='<div class="empty">Keine Einträge in dieser Auswahl.</div>';
   h+='<div class="sl">'+list.map(function(p){
-    var x=p[0],i=p[1],d=new Date(x.d+'T12:00:00');
-    return '<div class="en" data-act="editentry" data-i="'+i+'"><div class="dt"><b>'+d.getDate()+'</b><small>'+d.toLocaleDateString('de-DE',{month:'short'}).replace('.','')+(d.getFullYear()!==yr?' '+String(d.getFullYear()).slice(2):'')+'</small></div>'+
-      '<div class="tx"><b>'+num(x.l,2)+' l '+(x.f?FUEL[x.f]:'')+(x.full?' · voll':'')+'</b><small>'+(x.p?num(x.p,3)+' €/l':'')+(x.km?' · '+x.km.toLocaleString('de-DE')+' km':'')+(x.st?' · '+esc(x.st):'')+'</small>'+
-      ((x.biz||x.ph)?'<span class="tags">'+(x.biz?'<span class="tag biz">Geschäftlich</span>':'')+(x.ph?'<span class="tag">'+ic('clip')+'Beleg</span>':'')+'</span>':'')+'</div>'+
+    var x=p[0],i=p[1];
+    return '<div class="en" data-act="editentry" data-i="'+i+'">'+dateBox(x.d)+
+      '<div class="tx"><b>'+num(x.l,2)+' l '+(x.f?FUEL[x.f]:'')+(x.full?' · voll':'')+'</b><small>'+(x.p?num(x.p,3)+' €/l':'')+(x.km?' · '+x.km.toLocaleString('de-DE')+' km':'')+(x.st?' · '+esc(x.st):'')+'</small>'+tags(x)+'</div>'+
       '<div class="sum">'+eur(x.t)+'</div></div>';
   }).join('')+'</div>';
   return h;
 }
+function dateBox(ds){var d=new Date(ds+'T12:00:00'),yr=new Date().getFullYear();return '<div class="dt"><b>'+d.getDate()+'</b><small>'+d.toLocaleDateString('de-DE',{month:'short'}).replace('.','')+(d.getFullYear()!==yr?' '+String(d.getFullYear()).slice(2):'')+'</small></div>';}
+function tags(x){return (x.biz||x.ph)?'<span class="tags">'+(x.biz?'<span class="tag biz">Geschäftlich</span>':'')+(x.ph?'<span class="tag">'+ic('clip')+'Beleg</span>':'')+'</span>':'';}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function pnum(v){v=String(v||'').trim().replace(/\s/g,'');if(v.indexOf(',')>=0)v=v.replace(/\./g,'').replace(',','.');var x=parseFloat(v);return isFinite(x)?x:0;}
 function fnum(v,d){return v?String(Number(v).toFixed(d)).replace('.',','):'';}
-var editI=-1,editPhoto=null,editPhotoChanged=false;
+function deDate(ds){var p=String(ds).split('-');return p.length===3?p[2]+'.'+p[1]+'.'+p[0]:ds;}
+
+/* ---------- Beleg-Foto im Formular ---------- */
+var editI=-1,editPhoto=null,editPhotoChanged=false,editKind='fuel';
 function photoBox(){
   var b=$('#ePh');if(!b)return;
   b.innerHTML=editPhoto?'<img src="'+editPhoto+'" alt="Beleg" data-act="photoview"><div class="row"><button class="btn sm" data-act="photopick" data-k="cam">'+ic('camera')+'Neu</button><button class="btn sm" data-act="photodel" style="color:var(--bad)">'+ic('trash')+'Entfernen</button></div>':
     '<div class="row"><button class="btn sm" data-act="photopick" data-k="cam">'+ic('camera')+'Foto machen</button><button class="btn sm" data-act="photopick" data-k="gal">'+ic('clip')+'Aus Galerie</button></div>';
-}
-function entrySheet(i,pre){
-  editI=i;var x=i>=0?book[i]:Object.assign({d:todayStr(),l:0,p:0,t:0,km:0,full:true,f:set.fuel,st:'',biz:!!load('ft-lastbiz',false)},pre||{});
-  editPhoto=null;editPhotoChanged=false;
-  var lastKm=book.reduce(function(m,y){return Math.max(m,y.km||0);},0);
-  openSheet('<h3>'+(i>=0?'Tankfüllung ändern':'Tankfüllung eintragen')+'</h3>'+
-    '<div class="seg" id="eF">'+FUELS.map(function(k){return '<button data-act="efuel" data-k="'+k+'" aria-pressed="'+(x.f===k)+'">'+FUEL[k]+'</button>';}).join('')+'</div>'+
-    '<div class="fg">'+
-    '<label>Liter<input id="eL" inputmode="decimal" value="'+fnum(x.l,2)+'" placeholder="z. B. 45,30"></label>'+
-    '<label>Preis pro Liter<input id="eP" inputmode="decimal" value="'+fnum(x.p,3)+'" placeholder="1,739"></label>'+
-    '<label>Betrag in €<input id="eT" inputmode="decimal" value="'+fnum(x.t,2)+'" placeholder="wird ausgerechnet"></label>'+
-    '<label>Datum<input id="eD" type="date" value="'+esc(x.d)+'"></label>'+
-    '<label class="full">Kilometerstand<input id="eK" inputmode="numeric" value="'+(x.km||'')+'" placeholder="'+(lastKm?'zuletzt '+lastKm.toLocaleString('de-DE'):'z. B. 123456')+'"></label>'+
-    '<label class="full">Tankstelle<input id="eS" value="'+esc(x.st)+'" placeholder="optional"></label></div>'+
-    '<div class="srow line"><div><b>Voll getankt</b><br><small>Nur dann kann der Verbrauch genau berechnet werden</small></div><input type="checkbox" class="sw" id="eFull"'+(x.full?' checked':'')+' aria-label="Voll getankt"></div>'+
-    '<div class="srow line"><div><b>Geschäftlich</b><br><small>Für dein Kleinunternehmen, kommt in den Export für den Steuerberater</small></div><input type="checkbox" class="sw" id="eBiz"'+(x.biz?' checked':'')+' aria-label="Geschäftlich"></div>'+
-    '<div class="srow"><b>Beleg (Quittung)</b><div class="ph" id="ePh"></div></div>'+
-    '<label class="full" style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted)">Notiz<input id="eN" value="'+esc(x.note||'')+'" placeholder="z. B. Fahrt zum Kunden" style="border:0;border-radius:12px;background:var(--surface2);padding:12px 14px;color:var(--fg);font-size:16px"></label>'+
-    '<button class="btn pri wide" data-act="saveentry">Speichern</button>'+
-    (i>=0?'<button class="btn wide" data-act="delentry" style="color:var(--bad)">'+ic('trash')+'Löschen</button>':'<button class="btn wide" data-act="close">Abbrechen</button>'));
-  $('#sheet').dataset.ef=x.f;
-  photoBox();
-  if(i>=0&&x.ph)photoGet(x.id).then(function(p){if(p&&editI===i){editPhoto=p;photoBox();}});
-  var L1=$('#eL'),P1=$('#eP'),T1=$('#eT');
-  function calc(src){var l=pnum(L1.value),p=pnum(P1.value),t=pnum(T1.value);
-    if(src!=='t'&&l&&p)T1.value=fnum(l*p,2);
-    else if(src==='t'&&t&&p&&!l)L1.value=fnum(t/p,2);
-    else if(src==='t'&&t&&l)P1.value=fnum(t/l,3);}
-  L1.addEventListener('input',function(){calc('l');});P1.addEventListener('input',function(){calc('p');});T1.addEventListener('input',function(){calc('t');});
 }
 function pickFile(accept,capture){return new Promise(function(ok){
   var inp=document.createElement('input');inp.type='file';inp.accept=accept;if(capture)inp.setAttribute('capture','environment');
@@ -775,23 +802,295 @@ async function pickPhoto(cam){
   var f=await pickFile('image/*',cam);if(!f)return;
   try{editPhoto=await shrink(f);editPhotoChanged=true;photoBox();}catch(e){toast(errText(e));}
 }
+async function storePhoto(id,old){
+  if(!editPhotoChanged)return old?!!old.ph:false;
+  try{if(editPhoto)await photoPut(id,editPhoto);else await photoDel(id);return !!editPhoto;}
+  catch(e){toast('Beleg konnte nicht gespeichert werden: '+errText(e),5000);return old?!!old.ph:false;}
+}
+function bizRow(on){return '<div class="srow line"><div><b>Geschäftlich</b><br><small>Für dein Kleinunternehmen, kommt in den Export für den Steuerberater</small></div><input type="checkbox" class="sw" id="eBiz"'+(on?' checked':'')+' aria-label="Geschäftlich"></div>';}
+function inp(id,label,val,ph,mode,full){return '<label'+(full?' class="full"':'')+'>'+label+'<input id="'+id+'"'+(mode?' inputmode="'+mode+'"':'')+' value="'+esc(val==null?'':val)+'" placeholder="'+esc(ph||'')+'"></label>';}
+
+/* ---------- Tankfüllung ---------- */
+function entrySheet(i,pre){
+  editI=i;editKind='fuel';var x=i>=0?book[i]:Object.assign({d:todayStr(),l:0,p:0,t:0,km:0,full:true,f:set.fuel,st:'',biz:!!load('ft-lastbiz',false)},pre||{});
+  editPhoto=null;editPhotoChanged=false;
+  var lastKm=curKm();
+  openSheet('<h3>'+(i>=0?'Tankfüllung ändern':'Tankfüllung eintragen')+'</h3>'+
+    (T?'<button class="btn wide scan" data-act="scan">'+ic('scan')+'Quittung scannen – füllt alles aus</button>':'')+
+    '<div class="seg" id="eF">'+FUELS.map(function(k){return '<button data-act="efuel" data-k="'+k+'" aria-pressed="'+(x.f===k)+'">'+FUEL[k]+'</button>';}).join('')+'</div>'+
+    '<div class="fg">'+inp('eL','Liter',fnum(x.l,2),'z. B. 45,30','decimal')+inp('eP','Preis pro Liter',fnum(x.p,3),'1,739','decimal')+
+    inp('eT','Betrag in €',fnum(x.t,2),'wird ausgerechnet','decimal')+'<label>Datum<input id="eD" type="date" value="'+esc(x.d)+'"></label>'+
+    inp('eK','Kilometerstand',x.km||'',lastKm?'zuletzt '+lastKm.toLocaleString('de-DE'):'z. B. 123456','numeric',1)+
+    inp('eS','Tankstelle',x.st,'optional','',1)+'</div>'+
+    '<div class="srow line"><div><b>Voll getankt</b><br><small>Nur dann kann der Verbrauch genau berechnet werden</small></div><input type="checkbox" class="sw" id="eFull"'+(x.full?' checked':'')+' aria-label="Voll getankt"></div>'+
+    bizRow(x.biz)+
+    '<div class="srow"><b>Beleg (Quittung)</b><div class="ph" id="ePh"></div></div>'+
+    '<div class="fg">'+inp('eN','Notiz',x.note||'','z. B. Fahrt zum Kunden','',1)+'</div>'+
+    '<button class="btn pri wide" data-act="saveentry">Speichern</button>'+
+    (i>=0?'<button class="btn wide" data-act="delentry" style="color:var(--bad)">'+ic('trash')+'Löschen</button>':'<button class="btn wide" data-act="close">Abbrechen</button>'));
+  $('#sheet').dataset.ef=x.f;
+  photoBox();
+  if(i>=0&&x.ph)photoGet(x.id).then(function(p){if(p&&editI===i&&editKind==='fuel'){editPhoto=p;photoBox();}});
+  var L1=$('#eL'),P1=$('#eP'),T1=$('#eT');
+  function calc(src){var l=pnum(L1.value),p=pnum(P1.value),t=pnum(T1.value);
+    if(src!=='t'&&l&&p)T1.value=fnum(l*p,2);
+    else if(src==='t'&&t&&p&&!l)L1.value=fnum(t/p,2);
+    else if(src==='t'&&t&&l)P1.value=fnum(t/l,3);}
+  L1.addEventListener('input',function(){calc('l');});P1.addEventListener('input',function(){calc('p');});T1.addEventListener('input',function(){calc('t');});
+}
 async function saveEntry(){
   var old=editI>=0?book[editI]:null;
-  var x={id:old?old.id:uid(),d:$('#eD').value||todayStr(),l:pnum($('#eL').value),p:pnum($('#eP').value),t:pnum($('#eT').value),km:Math.round(pnum($('#eK').value)),full:$('#eFull').checked,f:$('#sheet').dataset.ef||set.fuel,st:$('#eS').value.trim(),biz:$('#eBiz').checked,note:$('#eN').value.trim(),ph:!!(editPhoto)};
+  var x={id:old?old.id:uid(),d:$('#eD').value||todayStr(),l:pnum($('#eL').value),p:pnum($('#eP').value),t:pnum($('#eT').value),km:Math.round(pnum($('#eK').value)),full:$('#eFull').checked,f:$('#sheet').dataset.ef||set.fuel,st:$('#eS').value.trim(),biz:$('#eBiz').checked,note:$('#eN').value.trim()};
   if(!x.l&&x.t&&x.p)x.l=Math.round(x.t/x.p*100)/100;
   if(!x.t&&x.l&&x.p)x.t=Math.round(x.l*x.p*100)/100;
   if(!x.p&&x.l&&x.t)x.p=Math.round(x.t/x.l*1000)/1000;
   if(!x.l||!x.t){toast('Bitte mindestens Liter und Preis (oder Betrag) eintragen.');return;}
-  if(editPhotoChanged){
-    try{if(editPhoto)await photoPut(x.id,editPhoto);else await photoDel(x.id);}
-    catch(e){toast('Beleg konnte nicht gespeichert werden: '+errText(e),5000);x.ph=old?!!old.ph:false;}
-  }
+  x.ph=await storePhoto(x.id,old);
   if(!old)save('ft-lastbiz',x.biz);
   if(old)book[editI]=x;else book.push(x);
-  saveBook();closeSheet();toast(old?'Geändert.':'Eingetragen ✓');if(tab!=='book')go('book');else render();
+  saveBook();closeSheet();toast(old?'Geändert.':'Eingetragen ✓');bookSub='fuel';if(tab!=='book')go('book');else render();
+  syncRems();
 }
 
-/* ---------- Dateien speichern / teilen ---------- */
+/* ---------- Quittung scannen (Texterkennung auf dem Handy) ---------- */
+function ocrRows(res){
+  var ls=(res.lines||[]).filter(function(l){return l&&l.t;});
+  if(!ls.length||ls[0].y==null)return String(res.text||'').split(/\n/);
+  ls.sort(function(a,b){return (a.y+a.h/2)-(b.y+b.h/2);});
+  var rows=[];
+  ls.forEach(function(l){
+    var c=l.y+l.h/2,r=rows[rows.length-1];
+    if(r&&Math.abs(c-r.c)<Math.max(8,0.55*Math.min(l.h,r.h)))r.items.push(l);
+    else rows.push({c:c,h:l.h,items:[l]});
+  });
+  return rows.map(function(r){return r.items.sort(function(a,b){return a.x-b.x;}).map(function(l){return l.t;}).join('  ');});
+}
+var BRANDS=['Aral','Shell','Esso','Jet','TotalEnergies','Total','Agip','Eni','Avia','bft','Star','OMV','Westfalen','Raiffeisen','HEM','Q1','Tamoil','Classic','Hoyer','Globus','Orlen','Oil!','Score','Calpam','Sprint','Markant','Kaufland','Tankpool24'];
+function nums(line){var out=[],re=/(\d{1,4})\s?[.,]\s?(\d{2,3})(?!\d)/g,m;while((m=re.exec(line))){out.push({v:parseFloat(m[1]+'.'+m[2]),dec:m[2].length,i:m.index});}return out;}
+function parseReceipt(rows){
+  var r={},txt=rows.join('\n'),low=txt.toLowerCase();
+  // Datum
+  var dm=txt.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2}|\d{2})(?!\d)/);
+  if(dm){var yy=dm[3].length===2?'20'+dm[3]:dm[3],mm=+dm[2],dd=+dm[1];if(mm>=1&&mm<=12&&dd>=1&&dd<=31)r.d=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');}
+  // Sorte
+  if(/diesel/i.test(txt))r.f='diesel';else if(/e\s?10\b/i.test(txt))r.f='e10';else if(/super|\be5\b|\b95\b|benzin|ultimate\s?102|v-?power/i.test(txt))r.f='e5';
+  // Marke
+  for(var b=0;b<BRANDS.length;b++){if(new RegExp('\\b'+BRANDS[b].replace('!','\\!')+'\\b','i').test(txt)){r.st=BRANDS[b];break;}}
+  rows.forEach(function(line){
+    var L=line.toLowerCase(),ns=nums(line);
+    // Literpreis: 3 Nachkommastellen, ca. 1–3,5 €
+    if(!r.p){var pm=line.match(/(\d)[.,](\d{3})\s*(€|eur)?\s*\/\s*(l|ltr|liter)\b/i);if(pm)r.p=parseFloat(pm[1]+'.'+pm[2]);}
+    if(!r.p&&/€\s*\/\s*l|eur\s*\/\s*l|\/\s*ltr|pro\s*l|x\s*\d[.,]\d{3}/i.test(line)){ns.forEach(function(x){if(!r.p&&x.dec===3&&x.v>0.8&&x.v<3.5)r.p=x.v;});}
+    // Liter
+    if(!r.l){var lm=line.match(/(\d{1,3})[.,](\d{2,3})\s*(l|ltr|liter)\b/i);if(lm){var lv=parseFloat(lm[1]+'.'+lm[2]);if(lv>=1&&lv<=200)r.l=lv;}}
+    // Summe
+    if(!/mwst|ust|netto|steuer|rückgeld|rueckgeld|gegeben|\bbar\b/i.test(L)){
+      var strong=/summe|gesamt|total|zu zahlen|zahlbetrag|betrag/i.test(L),weak=/girocard|ec[- ]?karte|kartenzahlung|visa|mastercard|maestro/i.test(L);
+      ns.forEach(function(x){if(x.dec!==2||x.v<1||x.v>800)return;
+        if(strong&&(!r.ts||x.v>r.ts))r.ts=x.v;
+        if(weak&&(!r.tw||x.v>r.tw))r.tw=x.v;});
+    }
+  });
+  if(!r.p){nums(txt).forEach(function(x){if(!r.p&&x.dec===3&&x.v>1.0&&x.v<3.2)r.p=x.v;});}
+  r.t=r.ts||r.tw;delete r.ts;delete r.tw;
+  // Wenn noch was fehlt: über die Rechnung Liter × Preis = Betrag ergänzen
+  var two=nums(txt).filter(function(x){return x.dec===2&&x.v>=1&&x.v<=800;}).map(function(x){return x.v;});
+  if(r.p&&!r.l&&!r.t){
+    for(var a=0;a<two.length&&!r.l;a++)for(var c=0;c<two.length;c++){if(a!==c&&Math.abs(two[a]*r.p-two[c])<0.03){r.l=two[a];r.t=two[c];break;}}
+  }
+  if(r.p&&r.l&&r.t&&Math.abs(r.l*r.p-r.t)>0.1){var calc=Math.round(r.l*r.p*100)/100;if(two.some(function(v){return Math.abs(v-calc)<0.02;}))r.t=calc;}
+  if(r.p&&r.l&&!r.t)r.t=Math.round(r.l*r.p*100)/100;
+  if(r.p&&r.t&&!r.l)r.l=Math.round(r.t/r.p*100)/100;
+  if(r.l&&r.t&&!r.p)r.p=Math.round(r.t/r.l*1000)/1000;
+  if(!r.t&&two.length)r.t=Math.max.apply(null,two.filter(function(v){return !r.l||Math.abs(v-r.l)>0.001;}).concat([0]))||undefined;
+  return r;
+}
+async function scanReceipt(kind){
+  if(!T){toast('Scannen geht nur in der App.');return;}
+  var f=await pickFile('image/*',true);if(!f)return;
+  var img;
+  try{img=await shrink(f);}catch(e){toast(errText(e));return;}
+  editPhoto=img;editPhotoChanged=true;photoBox();
+  toast('Quittung wird gelesen …',3000);
+  try{
+    var res=await T.ocr({data:img});
+    var r=parseReceipt(ocrRows(res)),got=[];
+    function fill(id,v,txt){var el=$('#'+id);if(el&&v){el.value=txt;got.push(txt);}}
+    if(kind==='cost'){
+      fill('cA',r.t,fnum(r.t,2)+' €');if(r.d&&$('#cD')){$('#cD').value=r.d;got.push(deDate(r.d));}
+    }else{
+      fill('eL',r.l,fnum(r.l,2));if(got.length)got[got.length-1]+=' l';
+      fill('eP',r.p,fnum(r.p,3));if(r.p)got[got.length-1]+=' €/l';
+      fill('eT',r.t,fnum(r.t,2));if(r.t)got[got.length-1]+=' €';
+      if(r.d&&$('#eD')){$('#eD').value=r.d;got.push(deDate(r.d));}
+      if(r.st&&$('#eS')&&!$('#eS').value){$('#eS').value=r.st;got.push(r.st);}
+      if(r.f){$('#sheet').dataset.ef=r.f;Array.prototype.forEach.call(document.querySelectorAll('#sheet [data-act="efuel"]'),function(x){x.setAttribute('aria-pressed',x.dataset.k===r.f);});got.push(FUEL[r.f]);}
+    }
+    toast(got.length?'Erkannt: '+got.join(' · ')+'. Bitte kurz prüfen.':'Nichts erkannt. Das Foto ist als Beleg gespeichert, trag die Werte bitte selbst ein.',6000);
+  }catch(e){toast('Lesen fehlgeschlagen: '+errText(e)+'. Das Foto bleibt als Beleg.',6000);}
+}
+
+/* ================= Fahrten (geschäftlich, Kilometerpauschale) ================= */
+function viewTrips(){
+  var yr=new Date().getFullYear(),ty=trips.filter(function(t){return inYear(t,yr);}),kmY=ty.reduce(function(s,t){return s+tripKm(t);},0);
+  var h='<button class="btn pri wide" data-act="newtrip">'+ic('plus')+'Fahrt eintragen</button>';
+  h+='<div class="stat"><div><small>Geschäftlich '+yr+'</small><b>'+kmY.toLocaleString('de-DE')+'<i>km</i></b></div><div data-act="ratesheet"><small>Pauschale ('+num(rate(),2)+' €/km)</small><b>'+eur(kmY*rate())+'</b></div></div>';
+  h+='<p class="hint">Hier trägst du nur geschäftliche Fahrten ein, z. B. zu Kunden oder zum Einkauf. Ob Kilometerpauschale oder echte Kosten gelten, entscheidet dein Steuerberater.</p>';
+  if(!trips.length)return h+'<div class="empty"><svg class="i"><use href="#i-nav"/></svg><b>Noch keine Fahrten</b>Ziel, Zweck und Kilometer eintragen. Häufige Ziele kannst du später mit einem Tipp wiederholen.</div>';
+  h+='<div class="sl">'+trips.map(function(t,i){
+    return '<div class="en" data-act="edittrip" data-i="'+i+'">'+dateBox(t.d)+'<div class="tx"><b>'+esc(t.to||'Fahrt')+(t.ret?' ⇄':'')+'</b><small>'+esc([t.from?'von '+t.from:'',t.why].filter(Boolean).join(' · ')||'–')+'</small></div>'+
+      '<div class="sum">'+tripKm(t).toLocaleString('de-DE')+' km<small>'+eur(tripKm(t)*rate())+'</small></div></div>';
+  }).join('')+'</div>';
+  return h;
+}
+function frequentTrips(){
+  var seen={},out=[];
+  trips.forEach(function(t){var k=(t.to||'')+'|'+(t.why||'');if(t.to&&!seen[k]){seen[k]=1;out.push(t);}});
+  return out.slice(0,6);
+}
+function tripSheet(i,pre){
+  editI=i;editKind='trip';var t=i>=0?trips[i]:Object.assign({d:todayStr(),from:load('ft-lastfrom',''),to:'',why:'',km:'',ret:true},pre||{});
+  var fr=i<0?frequentTrips():[];
+  openSheet('<h3>'+(i>=0?'Fahrt ändern':'Geschäftliche Fahrt')+'</h3>'+
+    (fr.length?'<div class="srow"><b>Häufige Ziele</b><div class="chips">'+fr.map(function(x,k){return '<button class="chip" data-act="tripfill" data-k="'+k+'">'+esc(x.to)+' · '+(x.km||0)+' km</button>';}).join('')+'</div></div>':'')+
+    '<div class="fg"><label>Datum<input id="tD" type="date" value="'+esc(t.d)+'"></label>'+inp('tK','Kilometer (einfach)',t.km||'','z. B. 18','numeric')+
+    inp('tF','Von',t.from,'z. B. Zuhause','',1)+inp('tT','Nach',t.to,'z. B. Kunde Müller, Göppingen','',1)+inp('tW','Zweck',t.why,'z. B. Lieferung, Beratung','',1)+'</div>'+
+    '<div class="srow line"><div><b>Hin und zurück</b><br><small>Kilometer werden verdoppelt</small></div><input type="checkbox" class="sw" id="tR"'+(t.ret?' checked':'')+' aria-label="Hin und zurück"></div>'+
+    '<button class="btn pri wide" data-act="savetrip">Speichern</button>'+
+    (i>=0?'<button class="btn wide" data-act="deltrip" style="color:var(--bad)">'+ic('trash')+'Löschen</button>':'<button class="btn wide" data-act="close">Abbrechen</button>'));
+}
+function saveTrip(){
+  var old=editI>=0?trips[editI]:null;
+  var t={id:old?old.id:uid(),d:$('#tD').value||todayStr(),km:Math.round(pnum($('#tK').value)*10)/10,from:$('#tF').value.trim(),to:$('#tT').value.trim(),why:$('#tW').value.trim(),ret:$('#tR').checked};
+  if(!t.km){toast('Bitte die Kilometer eintragen.');return;}
+  if(!t.to){toast('Bitte eintragen, wohin es ging.');return;}
+  if(t.from)save('ft-lastfrom',t.from);
+  if(old)trips[editI]=t;else trips.push(t);
+  saveTrips();closeSheet();toast(old?'Geändert.':'Fahrt eingetragen ✓');render();
+}
+function rateSheet(){
+  openSheet('<h3>Kilometerpauschale</h3><div class="fg">'+inp('rR','Euro pro km',fnum(rate(),2),'0,30','decimal',1)+'</div><small class="hint">Üblich sind 0,30 € pro km. Was für dich gilt, sagt dir dein Steuerberater.</small><button class="btn pri wide" data-act="saverate">Speichern</button>');
+}
+
+/* ================= Weitere Autokosten ================= */
+function viewCosts(){
+  var yr=new Date().getFullYear(),cy=costs.filter(function(c){return inYear(c,yr);});
+  var fuelY=book.filter(function(x){return inYear(x,yr);}).reduce(function(s,x){return s+(x.t||0);},0);
+  var sumY=cy.reduce(function(s,c){return s+(c.amt||0);},0),bizY=cy.filter(function(c){return c.biz;}).reduce(function(s,c){return s+(c.amt||0);},0);
+  var h='<button class="btn pri wide" data-act="newcost">'+ic('plus')+'Kosten eintragen</button>';
+  h+='<div class="stat"><div><small>Auto gesamt '+yr+'</small><b>'+eur(sumY+fuelY,0)+'</b></div><div><small>davon ohne Sprit</small><b>'+eur(sumY,0)+'</b></div>'+(bizY?'<div style="grid-column:1/-1" data-act="exportsheet"><small>Geschäftlich '+yr+' (ohne Sprit)</small><b>'+eur(bizY)+'</b></div>':'')+'</div>';
+  var byCat={};cy.forEach(function(c){byCat[c.cat]=(byCat[c.cat]||0)+(c.amt||0);});
+  var cats=Object.keys(byCat).sort(function(a,b){return byCat[b]-byCat[a];});
+  if(cats.length){var mx=byCat[cats[0]]||1;h+='<div class="box"><p class="lbl" style="margin:0">Nach Art ('+yr+')</p>'+cats.map(function(c){return '<div class="hb"><span>'+esc(c)+'</span><div><i style="width:'+Math.max(3,Math.round(byCat[c]/mx*100))+'%"></i></div><b>'+eur(byCat[c],0)+'</b></div>';}).join('')+'</div>';}
+  if(!costs.length)return h+'<div class="empty"><svg class="i"><use href="#i-wrench"/></svg><b>Noch keine Kosten</b>Werkstatt, Wäsche, Versicherung, Steuer, Reifen … mit Beleg-Foto und Schalter „Geschäftlich“.</div>';
+  h+='<div class="sl">'+costs.map(function(c,i){
+    return '<div class="en" data-act="editcost" data-i="'+i+'">'+dateBox(c.d)+'<div class="tx"><b>'+esc(c.cat)+'</b><small>'+esc(c.note||'–')+(c.km?' · '+c.km.toLocaleString('de-DE')+' km':'')+'</small>'+tags(c)+'</div><div class="sum">'+eur(c.amt)+'</div></div>';
+  }).join('')+'</div>';
+  return h;
+}
+function costSheet(i,pre){
+  editI=i;editKind='cost';var c=i>=0?costs[i]:Object.assign({d:todayStr(),cat:'Werkstatt',amt:'',note:'',km:'',biz:!!load('ft-lastbiz',false)},pre||{});
+  editPhoto=null;editPhotoChanged=false;
+  openSheet('<h3>'+(i>=0?'Kosten ändern':'Autokosten eintragen')+'</h3>'+
+    (T?'<button class="btn wide scan" data-act="scancost">'+ic('scan')+'Rechnung scannen</button>':'')+
+    '<div class="chips" id="cC">'+CATS.map(function(k){return '<button class="chip" data-act="ccat" data-k="'+esc(k)+'" aria-pressed="'+(c.cat===k)+'">'+esc(k)+'</button>';}).join('')+'</div>'+
+    '<div class="fg">'+inp('cA','Betrag in €',fnum(c.amt,2),'z. B. 89,90','decimal')+'<label>Datum<input id="cD" type="date" value="'+esc(c.d)+'"></label>'+
+    inp('cN','Was genau?',c.note,'z. B. Inspektion, Ölwechsel','',1)+inp('cK','Kilometerstand',c.km||'','optional','numeric',1)+'</div>'+
+    bizRow(c.biz)+'<div class="srow"><b>Beleg (Rechnung)</b><div class="ph" id="ePh"></div></div>'+
+    '<button class="btn pri wide" data-act="savecost">Speichern</button>'+
+    (i>=0?'<button class="btn wide" data-act="delcost" style="color:var(--bad)">'+ic('trash')+'Löschen</button>':'<button class="btn wide" data-act="close">Abbrechen</button>'));
+  $('#sheet').dataset.cat=c.cat;
+  photoBox();
+  if(i>=0&&c.ph)photoGet(c.id).then(function(p){if(p&&editI===i&&editKind==='cost'){editPhoto=p;photoBox();}});
+}
+async function saveCost(){
+  var old=editI>=0?costs[editI]:null;
+  var c={id:old?old.id:uid(),d:$('#cD').value||todayStr(),cat:$('#sheet').dataset.cat||'Sonstiges',amt:pnum($('#cA').value),note:$('#cN').value.trim(),km:Math.round(pnum($('#cK').value)),biz:$('#eBiz').checked};
+  if(!c.amt){toast('Bitte den Betrag eintragen.');return;}
+  c.ph=await storePhoto(c.id,old);
+  if(old)costs[editI]=c;else costs.push(c);
+  saveCosts();closeSheet();toast(old?'Geändert.':'Eingetragen ✓');bookSub='costs';if(tab!=='book')go('book');else render();
+  syncRems();
+}
+
+/* ================= Service-Erinnerungen ================= */
+var REM_SUGG=[
+  {kind:'hu',title:'HU / TÜV',everyM:24,warnDays:30,hint:'Datum steht auf der Plakette am Kennzeichen'},
+  {kind:'oil',title:'Ölwechsel / Inspektion',everyM:12,everyKm:15000,warnDays:14,hint:'Steht im Serviceheft'},
+  {kind:'summer',title:'Sommerreifen drauf',fixed:'04-01',warnDays:7,hint:'Faustregel: von O bis O (Ostern bis Oktober)'},
+  {kind:'winter',title:'Winterreifen drauf',fixed:'10-15',warnDays:7,hint:'Faustregel: von O bis O (Oktober bis Ostern)'},
+  {kind:'first',title:'Verbandskasten prüfen',everyM:48,warnDays:14,hint:'Ablaufdatum steht drauf'}
+];
+function nextFixed(md){var y=new Date().getFullYear(),d=y+'-'+md;return d<todayStr()?(y+1)+'-'+md:d;}
+function remState(r){
+  var now=todayStr(),k=curKm(),days=null,kmLeft=null;
+  if(r.due){days=Math.round((new Date(r.due+'T12:00:00')-new Date(now+'T12:00:00'))/86400e3);}
+  if(r.dueKm&&k)kmLeft=r.dueKm-k;
+  var lvl='ok';
+  if((days!=null&&days<0)||(kmLeft!=null&&kmLeft<=0))lvl='over';
+  else if((days!=null&&days<=(r.warnDays||7))||(kmLeft!=null&&kmLeft<=500))lvl='soon';
+  return {days:days,kmLeft:kmLeft,lvl:lvl};
+}
+function remsDue(){return rems.filter(function(r){return remState(r).lvl!=='ok';});}
+function remText(r,s){
+  var a=[];
+  if(s.days!=null)a.push(s.days<0?'seit '+(-s.days)+' Tag'+(s.days===-1?'':'en')+' fällig':s.days===0?'heute fällig':'in '+s.days+' Tag'+(s.days===1?'':'en')+' ('+deDate(r.due)+')');
+  if(s.kmLeft!=null)a.push(s.kmLeft<=0?'km-Stand erreicht':'noch '+s.kmLeft.toLocaleString('de-DE')+' km');
+  else if(r.dueKm)a.push('bei '+r.dueKm.toLocaleString('de-DE')+' km');
+  return a.join(' · ')||'kein Termin';
+}
+function viewService(){
+  var h='<button class="btn pri wide" data-act="newrem">'+ic('plus')+'Erinnerung anlegen</button>';
+  var miss=REM_SUGG.filter(function(s){return !rems.some(function(r){return r.kind===s.kind;});});
+  if(miss.length)h+='<div class="box"><p class="lbl" style="margin:0">Vorschläge</p><div class="chips">'+miss.map(function(s){return '<button class="chip" data-act="remsugg" data-k="'+s.kind+'">'+ic('plus')+esc(s.title)+'</button>';}).join('')+'</div></div>';
+  if(!rems.length)return h+'<div class="empty"><svg class="i"><use href="#i-bell"/></svg><b>Keine Erinnerungen</b>Fox Tank meldet sich per Push, wenn HU, Ölwechsel oder Reifenwechsel anstehen.</div>';
+  var l=rems.map(function(r,i){return [r,i,remState(r)];}).sort(function(a,b){var o={over:0,soon:1,ok:2};return o[a[2].lvl]-o[b[2].lvl]||((a[0].due||'9')<(b[0].due||'9')?-1:1);});
+  h+='<div class="sl">'+l.map(function(p){var r=p[0],s=p[2];
+    return '<div class="rem '+s.lvl+'" data-act="editrem" data-i="'+p[1]+'"><div class="tx"><b>'+esc(r.title)+'</b><small>'+esc(remText(r,s))+(r.everyM||r.everyKm||r.fixed?' · wiederholt sich':'')+'</small></div>'+
+      '<button class="btn sm'+(s.lvl==='ok'?'':' pri')+'" data-act="remdone" data-i="'+p[1]+'">Erledigt</button></div>';
+  }).join('')+'</div>';
+  if(curKm())h+='<p class="hint">Aktueller Kilometerstand laut Tankbuch: '+curKm().toLocaleString('de-DE')+' km</p>';
+  return h;
+}
+function remSheet(i,pre){
+  editI=i;editKind='rem';var r=i>=0?rems[i]:Object.assign({title:'',due:'',dueKm:'',everyM:'',everyKm:'',warnDays:7},pre||{});
+  openSheet('<h3>'+(i>=0?'Erinnerung ändern':'Neue Erinnerung')+'</h3>'+(r.hint?'<small class="hint">'+esc(r.hint)+'</small>':'')+
+    '<div class="fg">'+inp('rT','Was?',r.title,'z. B. HU / TÜV','',1)+'<label>Fällig am<input id="rD" type="date" value="'+esc(r.due||'')+'"></label>'+inp('rK','oder bei km',r.dueKm||'','z. B. 135000','numeric')+
+    inp('rM','Wiederholen alle … Monate',r.everyM||'','leer = einmalig','numeric')+inp('rKm','… oder alle km',r.everyKm||'','z. B. 15000','numeric')+'</div>'+
+    '<small class="hint">Du bekommst eine Push-Nachricht '+(r.warnDays||7)+' Tage vorher bzw. 500 km vorher.</small>'+
+    '<button class="btn pri wide" data-act="saverem">Speichern</button>'+
+    (i>=0?'<button class="btn wide" data-act="delrem" style="color:var(--bad)">'+ic('trash')+'Löschen</button>':'<button class="btn wide" data-act="close">Abbrechen</button>'));
+  $('#sheet').dataset.kind=r.kind||'';$('#sheet').dataset.fixed=r.fixed||'';$('#sheet').dataset.warn=r.warnDays||7;
+}
+function saveRem(){
+  var old=editI>=0?rems[editI]:null,sh=$('#sheet');
+  var r={id:old?old.id:uid(),kind:sh.dataset.kind||'',fixed:sh.dataset.fixed||'',warnDays:+sh.dataset.warn||7,title:$('#rT').value.trim(),due:$('#rD').value||'',dueKm:Math.round(pnum($('#rK').value))||0,everyM:Math.round(pnum($('#rM').value))||0,everyKm:Math.round(pnum($('#rKm').value))||0};
+  if(!r.title){toast('Bitte eintragen, woran ich erinnern soll.');return;}
+  if(!r.due&&!r.dueKm){toast('Bitte ein Datum oder einen km-Stand eintragen.');return;}
+  if(old)rems[editI]=r;else rems.push(r);
+  saveRems();closeSheet();toast('Gespeichert ✓ Ich erinnere dich rechtzeitig.');
+  if(T)T.askNotify().catch(function(){});
+  render();
+}
+function addMonths(ds,m){var d=new Date((ds||todayStr())+'T12:00:00');d.setMonth(d.getMonth()+m);return d.toISOString().slice(0,10);}
+function remDone(i){
+  var r=rems[i];if(!r)return;
+  var rec=r.everyM||r.everyKm||r.fixed;
+  if(!rec){rems.splice(i,1);saveRems();toast('Erledigt ✓');render();return;}
+  if(r.fixed){var nd=nextFixed(r.fixed);if(r.due&&nd<=r.due)nd=(+r.due.slice(0,4)+1)+'-'+r.fixed;r.due=nd;}
+  else if(r.everyM)r.due=addMonths(todayStr(),r.everyM);
+  if(r.everyKm&&curKm())r.dueKm=curKm()+r.everyKm;
+  saveRems();render();
+  var kinds={hu:'Werkstatt',oil:'Werkstatt',summer:'Reifen',winter:'Reifen'};
+  openSheet('<h3>Erledigt ✓</h3><div class="srow"><b>Nächstes Mal</b><small>'+esc(remText(r,remState(r)))+'</small></div><button class="btn pri wide" data-act="remcost" data-k="'+esc(kinds[r.kind]||'Werkstatt')+'" data-n="'+esc(r.title)+'">'+ic('plus')+'Kosten dazu eintragen</button><button class="btn wide" data-act="close">Fertig</button>');
+}
+function syncRems(){
+  if(!T)return;
+  var list=rems.map(function(r){return {id:r.id,title:r.title,due:r.due?new Date(r.due+'T09:00:00').getTime():0,dueKm:r.dueKm||0,warnDays:r.warnDays||7};});
+  T.setReminders({list:JSON.stringify(list),km:curKm()}).catch(function(){});
+}
+
+/* ================= Dateien speichern / teilen ================= */
 function b64utf8(s){return btoa(unescape(encodeURIComponent(s)));}
 async function deliver(name,mime,b64,how){
   if(T){
@@ -805,64 +1104,73 @@ function stamp(){return todayStr();}
 /* Sicherung: alles außer dem API-Schlüssel */
 async function makeBackup(){
   var s=Object.assign({},set);delete s.key;
-  return JSON.stringify({app:'Fox Tank',v:1,at:new Date().toISOString(),set:s,favs:favs,alarm:alarm,book:book,photos:await photoAll()});
+  return JSON.stringify({app:'Fox Tank',v:2,at:new Date().toISOString(),set:s,favs:favs,alarm:alarm,book:book,trips:trips,costs:costs,rems:rems,photos:await photoAll()});
 }
-async function doBackup(how){
+async function doBackup(how,silent){
   try{
-    toast('Sicherung wird erstellt …',2000);
+    if(!silent)toast('Sicherung wird erstellt …',2000);
     var where=await deliver('FoxTank-Sicherung-'+stamp()+'.json','application/json',b64utf8(await makeBackup()),how);
     save('ft-backup',Date.now());
-    if(where!=='share')toast('Gespeichert in '+where+' ✓',5000);
+    if(where!=='share')toast((silent?'Automatische Sicherung gespeichert in ':'Gespeichert in ')+where+' ✓',5000);
     if(tab==='book')render();
-    if($('#sheet').classList.contains('open'))exportSheet();
-  }catch(e){toast('Sicherung fehlgeschlagen: '+errText(e),6000);}
+    if(!silent&&$('#sheet').classList.contains('open'))exportSheet();
+  }catch(e){if(!silent)toast('Sicherung fehlgeschlagen: '+errText(e),6000);}
 }
 async function importBackup(){
   var f=await pickFile('application/json,.json,text/plain',false);if(!f)return;
   try{
     var j=JSON.parse(await f.text());
     if(!j||j.app!=='Fox Tank'||!Array.isArray(j.book))throw new Error('Das ist keine Fox-Tank-Sicherung.');
-    var have={},added=0;book.forEach(function(x){have[x.id]=1;});
-    j.book.forEach(function(x){if(!x.id)x.id=uid();if(!have[x.id]){book.push(x);have[x.id]=1;added++;}});
+    function merge(dst,src){var have={},n2=0;dst.forEach(function(x){have[x.id]=1;});(src||[]).forEach(function(x){if(!x.id)x.id=uid();if(!have[x.id]){dst.push(x);have[x.id]=1;n2++;}});return n2;}
+    var added=merge(book,j.book)+merge(trips,j.trips)+merge(costs,j.costs);merge(rems,j.rems);
     var ph=j.photos||{},np=0;
     for(var k in ph){if(Object.prototype.hasOwnProperty.call(ph,k)){try{await photoPut(k,ph[k]);np++;}catch(e){}}}
     (j.favs||[]).forEach(function(fv){if(favs.length<10&&!isFav(fv.id))favs.push(fv);});
     if(j.alarm&&!alarm.limit)alarm=Object.assign(alarm,j.alarm,{on:false});
-    if(j.set){['fuel','rad','sort','view'].forEach(function(k2){if(j.set[k2]!=null)set[k2]=j.set[k2];});}
-    saveBook();saveFavs();saveAlarm();saveSet();closeSheet();
+    if(j.set){['fuel','rad','sort','view','kmRate','tankL','places'].forEach(function(k2){if(j.set[k2]!=null&&(k2!=='places'||!set.places||(!set.places.home&&!set.places.work)))set[k2]=j.set[k2];});}
+    saveBook();saveTrips();saveCosts();saveRems();saveFavs();saveAlarm();saveSet();closeSheet();
     toast('Eingelesen: '+added+' neue Einträge'+(np?', '+np+' Belege':'')+' ✓',6000);
     go('book');
   }catch(e){toast('Einlesen fehlgeschlagen: '+errText(e),6000);}
 }
-
-/* ---------- Export für den Steuerberater ---------- */
-var exp={year:new Date().getFullYear(),which:'biz'};
-function years(){var y={};book.forEach(function(x){y[String(x.d).slice(0,4)]=1;});y[new Date().getFullYear()]=1;return Object.keys(y).sort().reverse();}
-function expRows(){
-  return book.filter(function(x){return String(x.d).slice(0,4)===String(exp.year)&&(exp.which==='all'||x.biz);})
-    .slice().sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.km||0)-(b.km||0);});
+function autoBackup(){
+  if(!isNative()||set.autoBackup===false||!hasData())return;
+  if(Date.now()-lastBackup()<30*86400e3)return;
+  setTimeout(function(){doBackup('save',true);},6000);
 }
+
+/* ================= Export für den Steuerberater ================= */
+var exp={year:new Date().getFullYear(),which:'biz'};
+function years(){var y={};[book,trips,costs].forEach(function(l){l.forEach(function(x){y[String(x.d).slice(0,4)]=1;});});y[new Date().getFullYear()]=1;return Object.keys(y).sort().reverse();}
+function byDate(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.km||0)-(b.km||0);}
+function expRows(){return book.filter(function(x){return inYear(x,exp.year)&&(exp.which==='all'||x.biz);}).slice().sort(byDate);}
+function expCosts(){return costs.filter(function(x){return inYear(x,exp.year)&&(exp.which==='all'||x.biz);}).slice().sort(byDate);}
+function expTrips(){return trips.filter(function(x){return inYear(x,exp.year);}).slice().sort(byDate);}
 function exportSheet(){
-  var r=expRows(),sum=r.reduce(function(s,x){return s+(x.t||0);},0),lit=r.reduce(function(s,x){return s+(x.l||0);},0),phs=r.filter(function(x){return x.ph;}).length,lb=lastBackup();
+  var r=expRows(),c=expCosts(),t=expTrips(),lb=lastBackup();
+  var sF=r.reduce(function(s,x){return s+(x.t||0);},0),sC=c.reduce(function(s,x){return s+(x.amt||0);},0),kmT=t.reduce(function(s,x){return s+tripKm(x);},0);
+  var phs=r.concat(c).filter(function(x){return x.ph;}).length,any=r.length||c.length||t.length;
   openSheet('<h3>Export &amp; Sicherung</h3>'+
     '<div class="srow"><b>Für den Steuerberater</b>'+
       '<div class="chips">'+years().map(function(y){return chip('expyear',y,y,String(exp.year)===String(y));}).join('')+'</div>'+
       '<div class="seg"><button data-act="expwhich" data-k="biz" aria-pressed="'+(exp.which==='biz')+'">Nur geschäftlich</button><button data-act="expwhich" data-k="all" aria-pressed="'+(exp.which==='all')+'">Alle</button></div>'+
-      '<small>'+r.length+' Tankfüllung'+(r.length===1?'':'en')+' · '+num(lit,2)+' l · <b style="color:var(--fg)">'+eur(sum)+'</b>'+(r.length?' · '+phs+' mit Beleg':'')+'</small>'+
-      (r.length?'<div class="row"><button class="btn sm pri" data-act="pdf" data-k="share">'+ic('share')+'PDF teilen</button><button class="btn sm" data-act="pdf" data-k="save">PDF speichern</button><button class="btn sm" data-act="csv">Excel (CSV)</button></div>':'<small>Für diese Auswahl gibt es keine Einträge. Markiere Tankfüllungen beim Eintragen als „Geschäftlich“.</small>')+
-      '<small>Das PDF enthält eine Liste mit Summe und danach alle Beleg-Fotos.</small></div>'+
-    '<div class="srow"><b>Sicherung</b><small>'+(lb?'Letzte Sicherung: '+ago(lb):'Noch keine Sicherung gemacht.')+' Enthält Tankbuch, Belege, Favoriten und Einstellungen (ohne deinen Schlüssel).</small>'+
+      '<small>Sprit: '+r.length+'× · <b style="color:var(--fg)">'+eur(sF)+'</b><br>Weitere Kosten: '+c.length+'× · <b style="color:var(--fg)">'+eur(sC)+'</b><br>Fahrten: '+t.length+'× · '+kmT.toLocaleString('de-DE')+' km · <b style="color:var(--fg)">'+eur(kmT*rate())+'</b> Pauschale'+(phs?'<br>'+phs+(phs===1?' Beleg':' Belege')+' als Foto':'')+'</small>'+
+      (any?'<div class="row"><button class="btn sm pri" data-act="pdf" data-k="share">'+ic('share')+'PDF teilen</button><button class="btn sm" data-act="pdf" data-k="save">PDF speichern</button><button class="btn sm" data-act="csv">Excel (CSV)</button></div>':'<small>Für diese Auswahl gibt es keine Einträge. Markiere Einträge als „Geschäftlich“.</small>')+
+      '<small>Das PDF enthält eine Übersicht, die Listen mit Summen und danach alle Beleg-Fotos.</small></div>'+
+    '<div class="srow"><b>Sicherung</b><small>'+(lb?'Letzte Sicherung: '+ago(lb):'Noch keine Sicherung gemacht.')+' Enthält Tankbuch, Fahrten, Kosten, Erinnerungen, Belege, Favoriten und Einstellungen (ohne deinen Schlüssel).</small>'+
       '<div class="row"><button class="btn sm pri" data-act="backup" data-k="save">Speichern</button><button class="btn sm" data-act="backup" data-k="share">'+ic('share')+'Teilen</button><button class="btn sm" data-act="importbackup">Einlesen</button></div>'+
+      (isNative()?'<div class="srow line" style="padding:0;background:none"><div><b>Automatisch sichern</b><br><small>Einmal im Monat in Download/Fox Tank</small></div><input type="checkbox" class="sw" id="autoBk"'+(set.autoBackup!==false?' checked':'')+' aria-label="Automatisch sichern"></div>':'')+
       '<small>Tipp: Mit „Teilen“ kannst du die Sicherung z. B. an dich selbst mailen oder in Google Drive ablegen. Beim Einlesen kommen nur neue Einträge dazu, nichts wird doppelt.</small></div>');
+  var ab=$('#autoBk');if(ab)ab.addEventListener('change',function(e){set.autoBackup=e.target.checked;saveSet();});
 }
 function csvCell(v){v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 async function doCsv(){
-  var r=expRows(),dec=function(v,d){return v?Number(v).toFixed(d).replace('.',','):'';};
-  var lines=[['Datum','Art','Tankstelle','Sorte','Liter','Preis pro Liter (EUR)','Betrag (EUR)','Kilometerstand','Voll getankt','Notiz','Beleg-Foto'].join(';')];
-  r.forEach(function(x){var d=x.d.split('-');lines.push([d[2]+'.'+d[1]+'.'+d[0],x.biz?'geschäftlich':'privat',x.st,FUEL[x.f]||'',dec(x.l,2),dec(x.p,3),dec(x.t,2),x.km||'',x.full?'ja':'nein',x.note||'',x.ph?'ja':'nein'].map(csvCell).join(';'));});
-  var sum=r.reduce(function(s,x){return s+(x.t||0);},0);
-  lines.push(['Summe','','','',dec(r.reduce(function(s,x){return s+(x.l||0);},0),2),'',dec(sum,2),'','','',''].join(';'));
-  try{await deliver('Tankbelege-'+exp.year+(exp.which==='biz'?'-geschaeftlich':'')+'.csv','text/csv',b64utf8('﻿'+lines.join('\r\n')),'share');}
+  var dec=function(v,d){return v?Number(v).toFixed(d).replace('.',','):'';};
+  var lines=[['Typ','Datum','Art','Beschreibung','Sorte / Kategorie','Liter','Preis pro Liter (EUR)','Betrag (EUR)','Kilometer','Notiz','Beleg-Foto'].join(';')];
+  expRows().forEach(function(x){lines.push(['Tanken',deDate(x.d),x.biz?'geschäftlich':'privat',x.st,FUEL[x.f]||'',dec(x.l,2),dec(x.p,3),dec(x.t,2),x.km||'',x.note||'',x.ph?'ja':'nein'].map(csvCell).join(';'));});
+  expCosts().forEach(function(x){lines.push(['Autokosten',deDate(x.d),x.biz?'geschäftlich':'privat',x.note,x.cat,'','',dec(x.amt,2),x.km||'','',x.ph?'ja':'nein'].map(csvCell).join(';'));});
+  expTrips().forEach(function(x){lines.push(['Fahrt',deDate(x.d),'geschäftlich',(x.from?x.from+' → ':'')+x.to+(x.ret?' und zurück':''),'Pauschale '+dec(rate(),2)+' €/km','','',dec(tripKm(x)*rate(),2),tripKm(x),x.why||'',''].map(csvCell).join(';'));});
+  try{await deliver('Autokosten-'+exp.year+(exp.which==='biz'?'-geschaeftlich':'')+'.csv','text/csv',b64utf8('﻿'+lines.join('\r\n')),'share');}
   catch(e){toast('Export fehlgeschlagen: '+errText(e),6000);}
 }
 var JSP=null;
@@ -874,55 +1182,155 @@ function loadJsPdf(){
 }
 function imgSize(src){return new Promise(function(ok){var i=new Image();i.onload=function(){ok([i.naturalWidth,i.naturalHeight]);};i.onerror=function(){ok([0,0]);};i.src=src;});}
 async function doPdf(how){
-  var r=expRows();if(!r.length)return;
+  var r=expRows(),cs=expCosts(),tr=expTrips();if(!r.length&&!cs.length&&!tr.length)return;
   toast('PDF wird erstellt …',3000);
   try{
     await loadJsPdf();
-    var doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,y=18;
-    var title=(exp.which==='biz'?'Tankbelege geschäftlich ':'Tankbelege ')+exp.year;
-    function head(){
-      doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(title,M,y);
-      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(110);
-      doc.text('Erstellt am '+new Date().toLocaleDateString('de-DE')+' mit Fox Tank · Beträge brutto in EUR',M,y+6);doc.setTextColor(0);
-      y+=14;
-    }
-    var cols=[['Datum',M,'l'],['Tankstelle',M+21,'l'],['Sorte',M+86,'l'],['Liter',M+122,'r'],['€/l',M+141,'r'],['Betrag',M+163,'r'],['km',W-M,'r']];
-    function thead(){doc.setFont('helvetica','bold');doc.setFontSize(9);cols.forEach(function(c){doc.text(c[0],c[1],y,{align:c[2]==='r'?'right':'left'});});
-      doc.setDrawColor(200);doc.line(M,y+1.8,W-M,y+1.8);y+=6;doc.setFont('helvetica','normal');}
-    head();thead();
+    var doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,y=18,nr=0,refs={};
     var n2=function(v,d){return v?Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}):'';};
-    var sum=0,lit=0,nr=0,refs={};
-    r.forEach(function(x){
-      if(y>280){doc.addPage();y=18;thead();}
-      var d=x.d.split('-');nr++;
-      if(x.ph)refs[x.id]=nr;
-      var st=(x.st||'')+(x.note?' – '+x.note:'');if(st.length>36)st=st.slice(0,35)+'…';
-      doc.text(d[2]+'.'+d[1]+'.'+d[0],cols[0][1],y);doc.text(st+(x.ph?' ['+nr+']':''),cols[1][1],y);doc.text(FUEL[x.f]||'',cols[2][1],y);
-      doc.text(n2(x.l,2),cols[3][1],y,{align:'right'});doc.text(n2(x.p,3),cols[4][1],y,{align:'right'});doc.text(n2(x.t,2),cols[5][1],y,{align:'right'});doc.text(x.km?x.km.toLocaleString('de-DE'):'',cols[6][1],y,{align:'right'});
-      sum+=x.t||0;lit+=x.l||0;y+=6;
-    });
-    doc.setDrawColor(120);doc.line(M,y-3.5,W-M,y-3.5);doc.setFont('helvetica','bold');
-    doc.text('Summe ('+r.length+' Tankfüllungen)',M,y+1);doc.text(n2(lit,2),cols[3][1],y+1,{align:'right'});doc.text(n2(sum,2)+' €',cols[5][1],y+1,{align:'right'});
-    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110);
-    doc.text('[n] = Beleg-Foto auf den folgenden Seiten',M,y+8);doc.setTextColor(0);
-    for(var i=0;i<r.length;i++){
-      var x=r[i];if(!x.ph)continue;
+    var cut=function(s,l){s=String(s||'');return s.length>l?s.slice(0,l-1)+'…':s;};
+    var sF=r.reduce(function(s,x){return s+(x.t||0);},0),sC=cs.reduce(function(s,x){return s+(x.amt||0);},0),kmT=tr.reduce(function(s,x){return s+tripKm(x);},0);
+    doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Autokosten '+(exp.which==='biz'?'geschäftlich ':'')+exp.year,M,y);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(110);
+    doc.text('Erstellt am '+new Date().toLocaleDateString('de-DE')+' mit Fox Tank · Beträge brutto in EUR',M,y+6);doc.setTextColor(0);y+=16;
+    doc.setFontSize(10);
+    [['Sprit ('+r.length+' Tankfüllungen)',n2(sF,2)+' €'],['Weitere Autokosten ('+cs.length+')',n2(sC,2)+' €'],['Geschäftliche Fahrten: '+kmT.toLocaleString('de-DE')+' km × '+n2(rate(),2)+' €',n2(kmT*rate(),2)+' €']].forEach(function(p){doc.text(p[0],M,y);doc.text(p[1],W-M,y,{align:'right'});y+=6;});
+    doc.setFontSize(8);doc.setTextColor(110);doc.text('Ob Kilometerpauschale oder tatsächliche Kosten angesetzt werden, entscheidet der Steuerberater.',M,y+1);doc.setTextColor(0);y+=10;
+    function section(title,cols,rows,sumRow){
+      if(!rows.length)return;
+      if(y>255){doc.addPage();y=18;}
+      doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(title,M,y);y+=7;
+      function thead(){doc.setFont('helvetica','bold');doc.setFontSize(9);cols.forEach(function(c){doc.text(c[0],c[1],y,{align:c[2]==='r'?'right':'left'});});doc.setDrawColor(200);doc.line(M,y+1.8,W-M,y+1.8);y+=6;doc.setFont('helvetica','normal');}
+      thead();
+      rows.forEach(function(v){if(y>282){doc.addPage();y=18;thead();}v.forEach(function(t,k){doc.text(String(t),cols[k][1],y,{align:cols[k][2]==='r'?'right':'left'});});y+=6;});
+      doc.setDrawColor(120);doc.line(M,y-3.5,W-M,y-3.5);doc.setFont('helvetica','bold');
+      sumRow.forEach(function(t,k){if(t)doc.text(String(t),cols[k][1],y+1,{align:cols[k][2]==='r'?'right':'left'});});
+      doc.setFont('helvetica','normal');y+=12;
+    }
+    var fuelRows=r.map(function(x){var st=cut((x.st||'')+(x.note?' – '+x.note:''),34);if(x.ph){nr++;refs[x.id]=nr;st+=' ['+nr+']';}return [deDate(x.d),st,FUEL[x.f]||'',n2(x.l,2),n2(x.p,3),n2(x.t,2),x.km?x.km.toLocaleString('de-DE'):''];});
+    section('Tanken',[['Datum',M,'l'],['Tankstelle',M+21,'l'],['Sorte',M+86,'l'],['Liter',M+122,'r'],['€/l',M+141,'r'],['Betrag',M+163,'r'],['km',W-M,'r']],fuelRows,['Summe','','',n2(r.reduce(function(s,x){return s+(x.l||0);},0),2),'',n2(sF,2)+' €','']);
+    var costRows=cs.map(function(x){var t=cut(x.note,44);if(x.ph){nr++;refs[x.id]=nr;t+=' ['+nr+']';}return [deDate(x.d),x.cat,t,n2(x.amt,2)];});
+    section('Weitere Autokosten',[['Datum',M,'l'],['Art',M+21,'l'],['Beschreibung',M+52,'l'],['Betrag',W-M,'r']],costRows,['Summe','','',n2(sC,2)+' €']);
+    var tripRows=tr.map(function(x){return [deDate(x.d),cut((x.from?x.from+' – ':'')+x.to+(x.ret?' (hin+zurück)':''),50),cut(x.why,20),tripKm(x).toLocaleString('de-DE'),n2(tripKm(x)*rate(),2)];});
+    section('Geschäftliche Fahrten',[['Datum',M,'l'],['Strecke',M+21,'l'],['Zweck',M+119,'l'],['km',M+162,'r'],['Pauschale',W-M,'r']],tripRows,['Summe','','',kmT.toLocaleString('de-DE'),n2(kmT*rate(),2)+' €']);
+    doc.setFontSize(8);doc.setTextColor(110);if(nr)doc.text('[n] = Beleg-Foto auf den folgenden Seiten',M,Math.min(y,288));doc.setTextColor(0);
+    var all=r.concat(cs);
+    for(var i=0;i<all.length;i++){
+      var x=all[i];if(!x.ph||!refs[x.id])continue;
       var p=await photoGet(x.id);if(!p)continue;
       var sz=await imgSize(p);if(!sz[0])continue;
-      doc.addPage();var d2=x.d.split('-');
+      doc.addPage();
       doc.setFont('helvetica','bold');doc.setFontSize(12);
-      doc.text('Beleg ['+refs[x.id]+'] · '+d2[2]+'.'+d2[1]+'.'+d2[0]+' · '+n2(x.t,2)+' €',M,18);
-      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text((x.st||'')+(x.note?' – '+x.note:''),M,24);
+      doc.text('Beleg ['+refs[x.id]+'] · '+deDate(x.d)+' · '+n2(x.t||x.amt,2)+' €',M,18);
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(cut((x.st||x.cat||'')+(x.note?' – '+x.note:''),100),M,24);
       var mw=W-2*M,mh=297-34-M,f=Math.min(mw/sz[0],mh/sz[1]);
       doc.addImage(p,'JPEG',M,30,sz[0]*f,sz[1]*f);
     }
     var b64=doc.output('datauristring').split(',')[1];
-    var where=await deliver('Tankbelege-'+exp.year+(exp.which==='biz'?'-geschaeftlich':'')+'.pdf','application/pdf',b64,how);
+    var where=await deliver('Autokosten-'+exp.year+(exp.which==='biz'?'-geschaeftlich':'')+'.pdf','application/pdf',b64,how);
     if(where!=='share')toast('Gespeichert in '+where+' ✓',5000);
   }catch(e){toast('PDF fehlgeschlagen: '+errText(e),6000);}
 }
 
+/* ================= Preisverlauf & beste Tankzeit ================= */
+var hist=null;
+async function loadHist(){
+  if(T){try{var r=await T.getHist();hist=JSON.parse(r.hist||'{}');}catch(e){hist={};}}
+  else hist=load('ft-hist',{});
+  return hist;
+}
+async function recordHist(prices){
+  if(T){try{await T.addHist({prices:JSON.stringify(prices)});}catch(e){}hist=null;return;}
+  var h=load('ft-hist',{}),now=Math.floor(Date.now()/60000),cut=now-35*1440;
+  Object.keys(prices).forEach(function(id){var p=prices[id];if(!p||p.status!=='open')return;
+    var a=(h[id]||[]).filter(function(x){return x[0]>=cut;});
+    if(a.length&&now-a[a.length-1][0]<10)return;
+    a.push([now,n(p.e5)?p.e5:0,n(p.e10)?p.e10:0,n(p.diesel)?p.diesel:0]);h[id]=a.slice(-2000);});
+  save('ft-hist',h);hist=h;
+}
+var FI={e5:1,e10:2,diesel:3};
+/* Muster nach Uhrzeit: Abweichung vom Tagesmittel */
+function pattern(ids,fuel){
+  var fi=FI[fuel],byDay={},cnt=0;
+  ids.forEach(function(id){(hist&&hist[id]||[]).forEach(function(pt){var v=pt[fi];if(!v)return;var d=new Date(pt[0]*60000),k=id+'|'+d.toDateString();(byDay[k]=byDay[k]||[]).push([d.getHours(),v]);cnt++;});});
+  var hs=[],days={};for(var i=0;i<24;i++)hs.push([0,0]);
+  Object.keys(byDay).forEach(function(k){var a=byDay[k];if(a.length<3)return;days[k.split('|')[1]]=1;var m=a.reduce(function(s,x){return s+x[1];},0)/a.length;a.forEach(function(x){hs[x[0]][0]+=x[1]-m;hs[x[0]][1]++;});});
+  var nd=Object.keys(days).length,cov=hs.filter(function(x){return x[1];}).length;
+  if(nd<2||cov<6)return {ok:false,days:nd,pts:cnt};
+  var av=hs.map(function(x,h){return x[1]?{h:h,v:x[0]/x[1]}:null;}).filter(Boolean);
+  av.sort(function(a,b){return a.v-b.v;});
+  return {ok:true,days:nd,best:av[0],worst:av[av.length-1],hours:hs.map(function(x){return x[1]?x[0]/x[1]:null;})};
+}
+function patternText(p){
+  if(!p.ok)return 'Ich sammle noch Preise'+(p.days?' ('+p.days+' Tag'+(p.days===1?'':'e')+')':'')+'. Faustregel: abends ist Sprit meist günstiger als morgens.';
+  var diff=Math.round((p.worst.v-p.best.v)*100);
+  return 'Meist am günstigsten gegen <b>'+p.best.h+'–'+(p.best.h+1)+' Uhr</b>, am teuersten gegen '+p.worst.h+' Uhr'+(diff>0?' (ca. '+diff+' Cent Unterschied)':'')+'. Grundlage: '+p.days+' Tage.';
+}
+function hourBars(p){
+  if(!p.ok)return '';
+  var vs=p.hours.filter(function(v){return v!=null;}),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs),rg=(mx-mn)||1;
+  return '<div class="hbars">'+p.hours.map(function(v,h){return '<i title="'+h+' Uhr" class="'+(v==null?'no':h===p.best.h?'best':'')+'" style="height:'+(v==null?4:Math.round(12+(v-mn)/rg*48))+'px"></i>';}).join('')+'</div><div class="hlab"><span>0</span><span>6</span><span>12</span><span>18</span><span>23 Uhr</span></div>';
+}
+function histChart(id,fuel){
+  var fi=FI[fuel],cut=Math.floor(Date.now()/60000)-7*1440;
+  var pts=(hist&&hist[id]||[]).filter(function(x){return x[0]>=cut&&x[fi];});
+  if(pts.length<3)return '';
+  var W=320,H=90,t0=pts[0][0],t1=pts[pts.length-1][0],mn=Infinity,mx=-Infinity;
+  pts.forEach(function(x){mn=Math.min(mn,x[fi]);mx=Math.max(mx,x[fi]);});
+  var rg=(mx-mn)||0.01,X=function(t){return 4+(t-t0)/((t1-t0)||1)*(W-8);},Y=function(v){return 8+(mx-v)/rg*(H-22);};
+  var d='';pts.forEach(function(x,i){d+=(i?'H'+X(x[0]).toFixed(1)+'V':'M'+X(x[0]).toFixed(1)+',')+Y(x[fi]).toFixed(1);});
+  return '<svg class="hchart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="var(--accent)" stroke-width="2"/>'+
+    '<text x="4" y="'+(H-2)+'" class="ht">vor 7 Tagen</text><text x="'+(W-4)+'" y="'+(H-2)+'" text-anchor="end" class="ht">jetzt</text></svg>'+
+    '<div class="hlab"><span>min '+eur(mn,3)+'</span><span>max '+eur(mx,3)+'</span></div>';
+}
+
+/* ================= Lohnt sich der Umweg? ================= */
+function tankL(){
+  if(set.tankL)return set.tankL;
+  var l=book.slice(0,6).map(function(x){return x.l;}).filter(n);
+  return l.length?Math.round(l.reduce(function(s,v){return s+v;},0)/l.length):45;
+}
+function consumption(){var s=stats();return s.cons||7;}
+function detour(s){
+  if(!near||!s||!s.isOpen||!n(s[set.fuel]))return null;
+  var f=set.fuel,ref=near.stations.filter(function(x){return x.isOpen&&n(x[f]);}).sort(function(a,b){return a.dist-b.dist;})[0];
+  if(!ref)return null;
+  var L=tankL(),extra=Math.max(0,(s.dist-ref.dist)*2*1.3),fuelCost=extra*consumption()/100*s[f],save=(ref[f]-s[f])*L;
+  return {ref:ref,L:L,extra:extra,cost:fuelCost,save:save,net:save-fuelCost,same:ref.id===s.id};
+}
+function detourBox(s){
+  var d=detour(s);if(!d)return '';
+  if(d.same)return '<div class="srow"><b>Lohnt sich der Umweg?</b><small>Das ist die nächste offene Tankstelle, kein Umweg nötig.</small></div>';
+  var good=d.net>0.3;
+  return '<div class="srow"><b>Lohnt sich der Umweg? <span class="tag '+(good?'good':'')+'">'+(good?'Ja, '+eur(d.net)+' gespart':d.net>-0.3?'Kaum':'Nein')+'</span></b>'+
+    '<small>Gegenüber der nächsten Tankstelle ('+esc(title(d.ref))+', '+km(d.ref.dist)+') sparst du bei '+d.L+' l '+eur(d.save)+'. Der Umweg von ca. '+num(d.extra,1)+' km kostet etwa '+eur(d.cost)+' Sprit ('+num(consumption(),1)+' l/100 km). Unterm Strich: <b>'+(d.net>=0?'+':'')+eur(d.net)+'</b>.</small>'+
+    '<small><a href="#" data-act="tanklsheet">Tankmenge ändern</a></small></div>';
+}
+function tankLSheet(){
+  openSheet('<h3>Für den Umweg-Rechner</h3><div class="fg">'+inp('tlL','Wie viel tankst du meist? (Liter)',set.tankL||'','automatisch: '+tankL()+' l','numeric',1)+'</div><small class="hint">Leer lassen = Durchschnitt aus deinem Tankbuch. Den Verbrauch ('+num(consumption(),1)+' l/100 km) nimmt Fox Tank auch aus dem Tankbuch.</small><button class="btn pri wide" data-act="savetankl">Speichern</button>');
+}
+
+/* ================= Widget ================= */
+function pushWidget(){
+  if(!T)return;
+  var f=set.fuel,best=null,sub='';
+  var P=favPrices&&favPrices.prices||{};
+  favs.forEach(function(fv){var p=P[fv.id];if(p&&p.status==='open'&&n(p[f])&&(!best||p[f]<best)){best=p[f];sub=title(fv)+', '+(fv.street||'');}});
+  var what=FUEL[f]+' · Favoriten';
+  if(!best&&near){var c=near.stations.filter(function(s){return s.isOpen&&n(s[f]);}).sort(function(a,b){return a[f]-b[f];})[0];if(c){best=c[f];sub=title(c)+', '+km(c.dist);what=FUEL[f]+' · in der Nähe';}}
+  if(!best)return;
+  T.setWidget({title:what+(isDemo()?' (Beispiel)':''),price:best.toFixed(3).replace('.',',')+' €',sub:sub}).catch(function(){});
+}
+
 /* ================= Ort suchen ================= */
+function usePlace(p){set.place={lat:p.lat,lng:p.lng,name:p.name};saveSet();pos={lat:p.lat,lng:p.lng,name:p.name};near=null;go('near');loadNear(false);}
+async function quickPlace(k){
+  if(k==='here'){toast('Suche deinen Standort …',2500);busy=true;render();try{await usePos(true);busy=false;near=null;loadNear(false);}catch(x){busy=false;lastErr='Kein Standort: '+errText(x);render();}return;}
+  var p=set.places&&set.places[k];
+  if(p){usePlace(p);return;}
+  placeSheet(k==='home'?'qhome':'qwork');
+  $('#sheet').querySelector('h3').textContent=k==='home'?'Wo wohnst du?':'Wo arbeitest du?';
+}
 var placeFor='near';
 function placeSheet(forWhat){
   placeFor=forWhat;
@@ -942,6 +1350,12 @@ async function placeSearch(){
 function pickPlace(p){
   closeSheet();
   if(placeFor==='home'){alarm.home={lat:p.lat,lng:p.lng,name:p.name};saveAlarm();syncAlarm();render();return;}
+  if(placeFor==='qhome'||placeFor==='qwork'){
+    set.places=set.places||{};var w=placeFor==='qhome'?'home':'work';set.places[w]={lat:p.lat,lng:p.lng,name:p.name};saveSet();
+    toast((w==='home'?'Zuhause':'Arbeit')+' gemerkt ✓ Ändern kannst du es in den Einstellungen.');
+    if($('#sheet').dataset.fromset){settingsSheet();return;}
+    usePlace(set.places[w]);return;
+  }
   set.place={lat:p.lat,lng:p.lng,name:p.name};saveSet();pos={lat:p.lat,lng:p.lng,name:p.name};near=null;go('near');loadNear(false);
 }
 
@@ -950,7 +1364,7 @@ function go(t){
   tab=t;save('ft-tab',t);
   Array.prototype.forEach.call(document.querySelectorAll('.bnav button'),function(b){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   render();$('#main').scrollTop=0;
-  if(t==='fav')loadFavPrices(false);
+  if(t==='fav'){loadFavPrices(false);if(!hist)loadHist().then(function(){if(tab==='fav')render();});}
   if(t==='alarm')refreshAState();
   if(t==='near'&&!near&&pos&&!busy)loadNear(false);
   loadAvg();
@@ -978,7 +1392,7 @@ function render(){
 
 /* ================= Einstellungen ================= */
 var appVer=null, upd=null, UPL=false;
-function openSheet(html){var s=$('#sheet');s.innerHTML='<div class="grip"></div>'+html;s.classList.add('open');$('#scrim').classList.add('open');s.scrollTop=0;s.dataset.sid='';}
+function openSheet(html){var s=$('#sheet');s.innerHTML='<div class="grip"></div>'+html;s.classList.add('open');$('#scrim').classList.add('open');s.scrollTop=0;s.dataset.sid='';s.dataset.fromset='';}
 function closeSheet(){$('#sheet').classList.remove('open');$('#scrim').classList.remove('open');}
 $('#scrim').addEventListener('click',closeSheet);
 async function loadVer(){var P=plug('Updater');if(!P||appVer)return;try{var i=await P.info();appVer={code:Number(i.versionCode),name:String(i.versionName||'')};}catch(e){}}
@@ -1010,6 +1424,10 @@ async function settingsSheet(){
     (isNative()?'<button class="srow" style="border:0;text-align:left" data-act="upd"><b>App-Update</b><small>'+(appVer?'Version '+appVer.code+' · ':'')+'Tippen zum Prüfen'+(upd?' · Neu: '+upd.ver:'')+'</small></button>'+
     '<div class="srow line"><div><b>Updates automatisch suchen</b><br><small>Die Installation bestätigst du selbst</small></div><input type="checkbox" class="sw" id="autoUpd"'+(set.autoUpd?' checked':'')+' aria-label="Updates automatisch suchen"></div>':'')+
     '<div class="srow"><b>Woher kommen die Preise?</b><small>Alle Tankstellen in Deutschland müssen ihre Preise an die Markttransparenzstelle für Kraftstoffe (MTS-K) melden. Fox Tank holt sie über Tankerkönig (Lizenz CC BY 4.0). Den Deutschland-Durchschnitt liefert benzinpreis-aktuell.de, dafür braucht es keinen Schlüssel. Die Preise können sich jederzeit ändern, an der Säule gilt der Preis dort.</small></div>'+
+    '<div class="srow"><b>Meine Orte</b><div class="row"><button class="btn sm" data-act="setplace" data-k="home">'+ic('home')+(set.places&&set.places.home?esc(set.places.home.name):'Zuhause festlegen')+'</button><button class="btn sm" data-act="setplace" data-k="work">'+ic('work')+(set.places&&set.places.work?esc(set.places.work.name):'Arbeit festlegen')+'</button></div><small>Für die Schnellauswahl im Tab Preise.</small></div>'+
+    '<button class="srow" style="border:0;text-align:left" data-act="tanklsheet"><b>Umweg-Rechner</b><small>Tankmenge '+tankL()+' l · Verbrauch '+num(consumption(),1)+' l/100 km</small></button>'+
+    '<button class="srow" style="border:0;text-align:left" data-act="ratesheet"><b>Kilometerpauschale</b><small>'+num(rate(),2)+' € pro km</small></button>'+
+    (isNative()?'<div class="srow"><b>Widget</b><small>Halte auf dem Startbildschirm eine freie Stelle gedrückt › Widgets › Fox Tank. Es zeigt den günstigsten Preis deiner Favoriten.</small></div>':'')+
     '<button class="srow" style="border:0;text-align:left" data-act="exportsheet"><b>Export &amp; Sicherung</b><small>Tankbuch sichern oder einlesen, PDF für den Steuerberater'+(lastBackup()?' · zuletzt gesichert '+ago(lastBackup()):'')+'</small></button>'+
     '<div class="srow line"><div><b>Tankbuch löschen</b><br><small>'+book.length+' Einträge</small></div><button class="btn sm" data-act="clearbook">Löschen</button></div>'+
     '<p class="hint" style="text-align:center">Fox Tank · Design by <b style="color:var(--accent)">Mr.Fox</b></p>');
@@ -1064,7 +1482,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id=
 document.addEventListener('click',async function(e){
   var b=e.target.closest('[data-act]');if(!b)return;
   var a=b.dataset.act,k=b.dataset.k,id=b.dataset.id;
-  if(a==='fav'||a==='ext')e.preventDefault();
+  if(a==='fav'||a==='ext'||a==='tanklsheet')e.preventDefault();
   if(a==='fav'){e.stopPropagation();toggleFav(id);return;}
   switch(a){
     case 'settings':settingsSheet();break;
@@ -1102,6 +1520,32 @@ document.addEventListener('click',async function(e){
     case 'editentry':entrySheet(+b.dataset.i);break;
     case 'efuel':$('#sheet').dataset.ef=k;Array.prototype.forEach.call(document.querySelectorAll('#sheet [data-act="efuel"]'),function(x){x.setAttribute('aria-pressed',x.dataset.k===k);});break;
     case 'saveentry':saveEntry();break;
+    case 'bsub':bookSub=k;save('ft-bsub',k);render();break;
+    case 'scan':scanReceipt('fuel');break;
+    case 'scancost':scanReceipt('cost');break;
+    case 'newtrip':tripSheet(-1);break;
+    case 'edittrip':tripSheet(+b.dataset.i);break;
+    case 'tripfill':{var tf=frequentTrips()[+k];if(tf){$('#tT').value=tf.to||'';$('#tW').value=tf.why||'';$('#tK').value=tf.km||'';if(tf.from)$('#tF').value=tf.from;$('#tR').checked=!!tf.ret;}break;}
+    case 'savetrip':saveTrip();break;
+    case 'deltrip':if(editI>=0){trips.splice(editI,1);saveTrips();closeSheet();toast('Gelöscht.');render();}break;
+    case 'ratesheet':rateSheet();break;
+    case 'saverate':{var rv=pnum($('#rR').value);if(rv>0&&rv<2){set.kmRate=rv;saveSet();closeSheet();render();toast('Gespeichert ✓');}else toast('Bitte einen Betrag wie 0,30 eintragen.');break;}
+    case 'newcost':costSheet(-1);break;
+    case 'editcost':costSheet(+b.dataset.i);break;
+    case 'ccat':$('#sheet').dataset.cat=k;Array.prototype.forEach.call(document.querySelectorAll('#sheet [data-act="ccat"]'),function(x){x.setAttribute('aria-pressed',x.dataset.k===k);});break;
+    case 'savecost':saveCost();break;
+    case 'delcost':if(editI>=0){if(costs[editI].ph)photoDel(costs[editI].id);costs.splice(editI,1);saveCosts();closeSheet();toast('Gelöscht.');render();}break;
+    case 'newrem':remSheet(-1);break;
+    case 'remsugg':{var sg=REM_SUGG.filter(function(x){return x.kind===k;})[0];if(sg)remSheet(-1,Object.assign({},sg,{due:sg.fixed?nextFixed(sg.fixed):(sg.kind==='oil'?addMonths(todayStr(),12):''),dueKm:sg.everyKm&&curKm()?curKm()+sg.everyKm:''}));break;}
+    case 'editrem':remSheet(+b.dataset.i);break;
+    case 'saverem':saveRem();break;
+    case 'delrem':if(editI>=0){rems.splice(editI,1);saveRems();closeSheet();toast('Gelöscht.');render();}break;
+    case 'remdone':remDone(+b.dataset.i);break;
+    case 'remcost':closeSheet();setTimeout(function(){costSheet(-1,{cat:k,note:b.dataset.n,km:curKm()||''});},260);break;
+    case 'qplace':quickPlace(k);break;
+    case 'setplace':placeSheet(k==='home'?'qhome':'qwork');$('#sheet').dataset.fromset='1';break;
+    case 'tanklsheet':tankLSheet();break;
+    case 'savetankl':{var tl=Math.round(pnum($('#tlL').value));set.tankL=tl>0&&tl<200?tl:0;saveSet();closeSheet();render();toast('Gespeichert ✓');break;}
     case 'exportsheet':exportSheet();break;
     case 'bfilter':bookFilter=k;render();break;
     case 'photopick':pickPhoto(k==='cam');break;
@@ -1138,6 +1582,10 @@ if(tab==='near'){
 else if(tab==='alarm')refreshAState();
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;loadAvg();if(tab==='alarm')refreshAState();});
 if(alarm.on)syncAlarm();
+if(rems.length)syncRems();
+autoBackup();
+setTimeout(pushWidget,2500);
+if(tab==='fav')loadHist().then(function(){if(tab==='fav')render();});
 if(isNative()&&set.autoUpd){
   var lastU=0;try{lastU=Number(localStorage.getItem('ft-upd-t')||0);}catch(e){}
   if(Date.now()-lastU>6*3600e3){try{localStorage.setItem('ft-upd-t',String(Date.now()));}catch(e){}setTimeout(function(){checkUpdate(false);},3000);}
