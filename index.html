@@ -267,6 +267,29 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .fav .best{font-size:12.5px;color:var(--muted)}.fav .best b{color:var(--fg)}
 .chip .i{width:16px;height:16px;vertical-align:-3px;margin-right:2px}
 .srow a{color:var(--accent);font-weight:700}
+.tkw{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top,0px));z-index:55;background:var(--fg);color:var(--bg);border-radius:12px;padding:9px 12px;font-size:13.5px;display:none;align-items:center;gap:9px;box-shadow:0 6px 18px var(--shadow);max-width:656px;margin:0 auto}
+.tkw.on{display:flex}
+.ampel{display:flex;gap:12px;align-items:center;background:var(--surface);border-radius:18px;padding:12px 14px;box-shadow:0 1px 0 var(--line)}
+.ampel .al{display:flex;flex-direction:column;gap:4px;background:#1b1916;border-radius:12px;padding:6px;flex:none}
+.ampel .al i{width:14px;height:14px;border-radius:50%;background:#3d3933;display:block}
+.ampel.wait .al i:nth-child(1){background:#ef4b4b;box-shadow:0 0 9px #ef4b4b}
+.ampel.ok .al i:nth-child(2){background:#f3b72b;box-shadow:0 0 9px #f3b72b}
+.ampel.go .al i:nth-child(3){background:#2fbf71;box-shadow:0 0 9px #2fbf71}
+.ampel .tx{flex:1;min-width:0}
+.ampel .tx b{display:block;font-size:16px}
+.ampel .tx small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
+.ampel .tx small.src2{font-size:11.5px;margin-top:4px;opacity:.85}
+.cmp{display:grid;grid-template-columns:1fr auto auto;gap:7px 12px;font-size:14px;align-items:baseline}
+.cmp .hd{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cmp .r{text-align:right;font-variant-numeric:tabular-nums}
+.cmp .pv{color:var(--muted)}
+.dl{display:inline-block;margin-left:6px;font:800 11.5px/1.5 var(--font-body);border-radius:999px;padding:0 6px;background:var(--surface2);color:var(--muted);vertical-align:middle}
+.dl.g{background:var(--good-soft);color:var(--good)}.dl.b{background:var(--bad-soft);color:var(--bad)}
+.bars.y12{gap:4px}
+.bstack{width:100%;max-width:22px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:2px;background:var(--surface2)}
+.bstack i{display:block;width:100%}.bstack i.f{background:var(--accent)}.bstack i.c{background:#7c6cf0}
+.lgd{display:flex;gap:14px;font-size:12.5px;color:var(--muted);font-weight:600}.lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.shimg{max-width:100%;max-height:240px;object-fit:contain;border-radius:12px;align-self:center;background:var(--surface2)}
 .fab{position:sticky;bottom:6px;align-self:center;box-shadow:0 8px 22px var(--shadow)}
 </style>
 </head>
@@ -297,6 +320,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3a4 4 0 0 0-5-5L4 12l2.7-2.7a4 4 0 0 0 5-5z" transform="scale(.9) translate(1 0)"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></symbol>
     <symbol id="i-work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-8M21 20H3"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
   </defs>
 </svg>
@@ -321,6 +346,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="tkw" id="tkw" role="status" aria-live="polite"></div>
 
 <script>
 'use strict';
@@ -333,9 +359,11 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function ic(n){return '<svg class="i"><use href="#i-'+n+'"/></svg>';}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-var set=Object.assign({key:'',fuel:'e10',rad:5,sort:'price',view:'list',autoUpd:true,place:null},load('ft-set',{}));
+var set=Object.assign({key:'',fuel:'e10',rad:5,sort:'price',view:'list',autoUpd:true,place:null,openOnly:false,disc:[]},load('ft-set',{}));
+if(!Array.isArray(set.disc))set.disc=[];
 var favs=load('ft-favs',[]);
 var alarm=Object.assign({on:false,limit:0,favs:true,area:false,home:null,rad:5,interval:30,quiet:true},load('ft-alarm',{}));
+if(!(alarm.interval>=30))alarm.interval=30;
 var book=load('ft-book',[]);
 var favPrices=load('ft-favp',null);
 var tab='near', pos=null, near=null, busy=false, lastErr='', mapObj=null, mapLayer=null;
@@ -375,15 +403,55 @@ async function getText(url){
   try{var res=await fetch(url,{signal:ctl.signal});if(!res.ok)throw new Error('HTTP '+res.status);return await res.text();}
   finally{clearTimeout(t);}
 }
-async function api(path,params){
-  var q=Object.keys(params).map(function(k){return k+'='+encodeURIComponent(params[k]);}).join('&');
-  var j;try{j=JSON.parse(await getText(API+path+'?'+q+'&apikey='+encodeURIComponent(key())));}
-  catch(e){if(/^HTTP|fetch|network|timeout|abort/i.test(errText(e)))throw new Error('Keine Verbindung zu Tankerkönig. Bist du online?');throw e;}
-  if(!j||!j.ok){var m=String((j&&j.message)||'Unbekannter Fehler');
-    if(/apikey|api-key|key/i.test(m))m='Der API-Schlüssel stimmt nicht. Prüf ihn in den Einstellungen.';
-    throw new Error(m);}
-  return j;
+/* Tankerkönig erlaubt höchstens 1 Abfrage pro Minute – App und Hintergrund zusammen.
+   Die eigentliche Sperre sitzt im Android-Teil (gilt auch für den Preis-Alarm); hier zeigt die App die Wartezeit an. */
+var TK_GAP=61000,tkChain=Promise.resolve(),tkUntil=0,tkTimer=null;
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+async function tkWaitMs(){
+  if(T&&T.tkWait){try{var r=await T.tkWait();return Math.max(0,Number(r&&r.ms)||0);}catch(e){}}
+  return Math.max(0,(Number(load('ft-tklast',0))||0)+TK_GAP-Date.now());
 }
+function tkShow(){
+  var el=$('#tkw');if(!el)return;
+  var sec=Math.ceil((tkUntil-Date.now())/1000);
+  if(sec>0){el.innerHTML='<span class="spin"></span><span>Tankerkönig erlaubt nur 1 Abfrage pro Minute · weiter in <b>'+sec+' s</b></span>';el.classList.add('on');}
+  else{el.classList.remove('on');if(tkTimer){clearInterval(tkTimer);tkTimer=null;}}
+}
+function tkCountdown(ms){tkUntil=Date.now()+ms;tkShow();if(!tkTimer)tkTimer=setInterval(tkShow,1000);}
+function api(path,params){
+  var run=tkChain.then(async function(){
+    var w=await tkWaitMs();
+    if(w>800){tkCountdown(w);await sleep(w);}
+    tkUntil=0;tkShow();
+    var q=Object.keys(params).map(function(k){return k+'='+encodeURIComponent(params[k]);}).join('&');
+    var txt;
+    try{txt=await getText(API+path+'?'+q+'&apikey='+encodeURIComponent(key()));}
+    catch(e){
+      var em=errText(e),hm=em.match(/HTTP (\d{3})/);
+      if(hm){var c=+hm[1];throw new Error(c===429?'Tankerkönig meldet zu viele Abfragen. Bitte eine Minute warten.':(c===401||c===403)?'Tankerkönig lehnt den Schlüssel ab. Prüf ihn in den Einstellungen.':'Tankerkönig ist gerade nicht erreichbar (Fehler '+c+'). Versuch es später nochmal.');}
+      if(/fetch|network|timeout|abort|resolve|connect|unknownhost|failed/i.test(em))throw new Error('Keine Verbindung zu Tankerkönig. Bist du online?');
+      throw e;
+    }finally{if(!T)save('ft-tklast',Date.now());}
+    var j;try{j=JSON.parse(txt);}catch(e){throw new Error('Tankerkönig hat gerade keine gültige Antwort geschickt. Versuch es gleich nochmal.');}
+    if(!j||!j.ok){var m=String((j&&j.message)||'Unbekannter Fehler');
+      if(/rate|limit|too many|zu viele|häufig|frequen/i.test(m))m='Tankerkönig meldet zu viele Abfragen. Bitte eine Minute warten.';
+      else if(/apikey|api-key|key/i.test(m))m='Der API-Schlüssel stimmt nicht. Prüf ihn in den Einstellungen.';
+      throw new Error(m);}
+    return j;
+  });
+  tkChain=run.catch(function(){});
+  return run;
+}
+
+/* ---------- Eigene Rabatte pro Marke (z. B. Tankkarte) ---------- */
+function ct(v){return String(Math.round(v*10)/10).replace('.',',');}
+function discFor(st){
+  var t=(String(st&&st.brand||'')+' '+String(st&&st.name||'')).toLowerCase(),best=0;
+  (set.disc||[]).forEach(function(d){var b=String(d.b||'').toLowerCase().trim();if(b&&t.indexOf(b)>=0&&d.ct>best)best=d.ct;});
+  return best;
+}
+/* dein Preis = Säulenpreis minus Rabatt */
+function effP(st,f,raw){var p=raw!=null?raw:st[f||set.fuel];if(!n(p))return p;var d=discFor(st);return d?Math.round((p-d/100)*1000)/1000:p;}
 
 /* ================= Deutschland-Durchschnitt (benzinpreis-aktuell.de, ohne Schlüssel) ================= */
 var avg=load('ft-avg',null),avgBusy=false;
@@ -438,19 +506,27 @@ async function usePos(force){
 }
 
 /* ================= Preise in der Nähe ================= */
+function mapStations(list){return (list||[]).map(function(st){
+  return {id:st.id,name:titleCase(st.name),brand:String(st.brand||'').trim(),street:titleCase(st.street),houseNumber:st.houseNumber,postCode:st.postCode,place:titleCase(st.place),lat:st.lat,lng:st.lng,dist:st.dist,e5:st.e5,e10:st.e10,diesel:st.diesel,isOpen:st.isOpen};
+});}
+/* gleicher Ort, wenn höchstens ca. 300 m entfernt */
+function closeTo(a,b){return !!(a&&b&&Math.abs(a.lat-b.lat)<0.003&&Math.abs(a.lng-b.lng)<0.004);}
+function setNear(j,p){
+  near={at:Date.now(),lat:p.lat,lng:p.lng,fuel:set.fuel,rad:set.rad,stations:mapStations(j.stations)};
+  save('ft-near',near);
+  favFromNear(true);
+  if(!favs.length)pushWidget();
+}
 async function loadNear(force){
   if(busy)return;
-  if(!force&&near&&pos&&near.lat===pos.lat&&near.lng===pos.lng&&near.fuel===set.fuel&&near.rad===set.rad&&Date.now()-near.at<60000){render();return;}
-  if(force&&near&&Date.now()-near.at<60000&&near.fuel===set.fuel&&near.rad===set.rad&&pos&&near.lat===pos.lat){toast('Die Preise sind von gerade eben. Neu laden geht in '+Math.ceil((60000-(Date.now()-near.at))/1000)+' Sek.');return;}
+  var same=near&&pos&&closeTo(near,pos)&&near.rad===set.rad;
+  if(!force&&same&&Date.now()-near.at<120000){render();return;}
+  if(force&&same&&Date.now()-near.at<60000){toast('Die Preise sind von gerade eben. Neu laden geht in '+Math.ceil((60000-(Date.now()-near.at))/1000)+' Sek.');return;}
   busy=true;lastErr='';render();
   try{
     if(!pos)await usePos(false);
     var j=await api('list.php',{lat:pos.lat.toFixed(5),lng:pos.lng.toFixed(5),rad:set.rad,sort:'dist',type:'all'});
-    near={at:Date.now(),lat:pos.lat,lng:pos.lng,fuel:set.fuel,rad:set.rad,stations:(j.stations||[]).map(function(s){
-      return {id:s.id,name:titleCase(s.name),brand:String(s.brand||'').trim(),street:titleCase(s.street),houseNumber:s.houseNumber,postCode:s.postCode,place:titleCase(s.place),lat:s.lat,lng:s.lng,dist:s.dist,e5:s.e5,e10:s.e10,diesel:s.diesel,isOpen:s.isOpen};
-    })};
-    save('ft-near',near);
-    if(!favs.length)pushWidget();
+    setNear(j,pos);
   }catch(e){
     var m=errText(e);
     lastErr=/permission/i.test(m)?'Fox Tank darf deinen Standort nicht sehen. Erlaube den Standort oder such einen Ort aus.':m;
@@ -459,21 +535,21 @@ async function loadNear(force){
 }
 function sorted(){
   if(!near)return [];
-  var f=set.fuel,l=near.stations.slice();
-  if(set.sort==='price')l.sort(function(a,b){var pa=n(a[f])&&a.isOpen?a[f]:99,pb=n(b[f])&&b.isOpen?b[f]:99;return pa-pb||a.dist-b.dist;});
+  var f=set.fuel,l=near.stations.filter(function(x){return !set.openOnly||x.isOpen;});
+  if(set.sort==='price')l.sort(function(a,b){var pa=n(a[f])&&a.isOpen?effP(a,f):99,pb=n(b[f])&&b.isOpen?effP(b,f):99;return pa-pb||a.dist-b.dist;});
   else l.sort(function(a,b){return a.dist-b.dist;});
   return l;
 }
 function range(list){
-  var f=set.fuel,ps=list.filter(function(s){return s.isOpen&&n(s[f]);}).map(function(s){return s[f];});
+  var f=set.fuel,ps=list.filter(function(x){return x.isOpen&&n(x[f]);}).map(function(x){return effP(x,f);});
   if(!ps.length)return null;return {min:Math.min.apply(null,ps),max:Math.max.apply(null,ps)};
 }
 function lvl(p,r){if(!n(p)||!r)return '';if(p<=r.min+0.02)return 'lo';if(p>=r.max-0.02&&r.max-r.min>0.04)return 'hi';return 'mid';}
 function isFav(id){return favs.some(function(f){return f.id===id;});}
 function stRow(s,r){
-  var f=set.fuel,p=s[f];
+  var f=set.fuel,p=effP(s,f),dc=discFor(s);
   return '<div class="st'+(s.isOpen?'':' closed')+'" data-act="station" data-id="'+esc(s.id)+'">'+
-    '<div class="pbox '+(s.isOpen?lvl(p,r):'')+'"><div class="p">'+pr(p)+'</div><small>'+FUEL[f]+'</small></div>'+
+    '<div class="pbox '+(s.isOpen?lvl(p,r):'')+'"><div class="p">'+pr(p)+'</div><small>'+(dc&&n(s[f])?'inkl. −'+ct(dc)+' ct':FUEL[f])+'</small></div>'+
     '<div class="tx"><b>'+esc(title(s))+'</b><small>'+esc(addr(s))+'</small>'+
     '<span class="meta"><span class="dot'+(s.isOpen?'':' off')+'"></span>'+(s.isOpen?'Geöffnet':'Geschlossen')+' · '+km(s.dist)+(function(){var d=detour(s);return d&&!d.same&&d.net>=0.5?' <span class="save">+'+eur(d.net)+'</span>':'';})()+'</span></div>'+
     '<button class="ib star'+(isFav(s.id)?' on':'')+'" data-act="fav" data-id="'+esc(s.id)+'" aria-label="Favorit">'+ic('star')+'</button></div>';
@@ -488,7 +564,7 @@ function viewNear(){
     '<button class="ib" data-act="locate" aria-label="Mein Standort">'+ic('loc')+'</button><button class="ib" data-act="placesearch" aria-label="Ort suchen">'+ic('search')+'</button></div>'+
     '<div class="qp">'+chip('qplace','here',ic('loc')+'Hier',!set.place)+chip('qplace','home',ic('home')+'Zuhause',!!(set.place&&set.places&&set.places.home&&set.place.name===set.places.home.name&&set.place.lat===set.places.home.lat))+chip('qplace','work',ic('work')+'Arbeit',!!(set.place&&set.places&&set.places.work&&set.place.name===set.places.work.name&&set.place.lat===set.places.work.lat))+'</div>'+
     '<div class="seg">'+FUELS.map(function(k){return '<button data-act="fuel" data-k="'+k+'" aria-pressed="'+(set.fuel===k)+'">'+FUEL[k]+'</button>';}).join('')+'</div>'+
-    '<div class="row" style="justify-content:space-between"><div class="chips">'+[2,5,10,25].map(function(r){return chip('rad',r,r+' km',set.rad===r);}).join('')+'</div></div>'+
+    '<div class="row" style="justify-content:space-between"><div class="chips">'+[2,5,10,25].map(function(r){return chip('rad',r,r+' km',set.rad===r);}).join('')+chip('openonly','1','Nur offen',!!set.openOnly)+'</div></div>'+
     '<div class="row" style="justify-content:space-between"><div class="chips">'+chip('sort','price','Günstigste',set.sort==='price')+chip('sort','dist','Nächste',set.sort==='dist')+'</div>'+
     '<div class="row"><button class="ib" data-act="refresh" aria-label="Neu laden">'+(busy?'<span class="spin"></span>':ic('refresh'))+'</button></div></div></div>';
   if(lastErr)h+='<div class="err">'+esc(lastErr)+'</div>';
@@ -500,8 +576,9 @@ function viewNear(){
     return h;
   }
   var l=sorted(),r=range(l),f=set.fuel;
-  var cheap=l.filter(function(s){return s.isOpen&&n(s[f]);}).sort(function(a,b){return a[f]-b[f]||a.dist-b.dist;})[0];
-  if(cheap)h+='<div class="best" data-act="station" data-id="'+esc(cheap.id)+'"><div class="bp">'+pr(cheap[f])+'</div><div class="tx"><span class="kl">Am günstigsten</span><b>'+esc(title(cheap))+'</b><small>'+esc(addr(cheap))+' · '+km(cheap.dist)+'</small></div></div>';
+  var cheap=l.filter(function(x){return x.isOpen&&n(x[f]);}).sort(function(a,b){return effP(a,f)-effP(b,f)||a.dist-b.dist;})[0];
+  if(cheap)h+='<div class="best" data-act="station" data-id="'+esc(cheap.id)+'"><div class="bp">'+pr(effP(cheap,f))+'</div><div class="tx"><span class="kl">Am günstigsten'+(discFor(cheap)?' · mit Rabatt':'')+'</span><b>'+esc(title(cheap))+'</b><small>'+esc(addr(cheap))+' · '+km(cheap.dist)+'</small></div></div>';
+  h+=ampelBox('near');
   h+=avgBox(cheap?cheap[f]:null);
   if(set.view==='map'){h+='<div id="map"></div><button class="btn wide" data-act="gmapsall">'+ic('map')+'Tankstellen in Google Maps öffnen</button>';}
   else if(!l.length)h+='<div class="empty">Keine Tankstelle im Umkreis von '+set.rad+' km. Nimm einen größeren Umkreis.</div>';
@@ -530,10 +607,10 @@ async function drawMap(){
   mapObj=L.map(el,{zoomControl:false,attributionControl:false}).setView([near.lat,near.lng],13);
   L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/'+(dark()?'dark_all':'voyager')+'/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd'}).addTo(mapObj);
   L.marker([near.lat,near.lng],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false}).addTo(mapObj);
-  var f=set.fuel,l=near.stations,r=range(l),pts=[[near.lat,near.lng]];
+  var f=set.fuel,l=near.stations.filter(function(x){return !set.openOnly||x.isOpen;}),r=range(l),pts=[[near.lat,near.lng]];
   l.forEach(function(s){
-    var cls=s.isOpen?lvl(s[f],r):'off';
-    var m=L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',html:'<div class="mk '+cls+'">'+pr(s[f])+'</div>',iconSize:[0,0]})}).addTo(mapObj);
+    var p=effP(s,f),cls=s.isOpen?lvl(p,r):'off';
+    var m=L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',html:'<div class="mk '+cls+'">'+pr(p)+'</div>',iconSize:[0,0]})}).addTo(mapObj);
     m.on('click',function(){stationSheet(s.id);});
     pts.push([s.lat,s.lng]);
   });
@@ -549,34 +626,45 @@ function findSt(id){
   var p=favPrices&&favPrices.prices&&favPrices.prices[id]||{};
   return Object.assign({},f,{e5:p.e5,e10:p.e10,diesel:p.diesel,isOpen:p.status==='open'});
 }
-var DAYS={};
+var DAYS={},DET=load('ft-det',{}),detBusy={};
+function detGet(id){if(DAYS[id])return DAYS[id];var c=DET[id];if(c&&Date.now()-c.at<14*86400e3){DAYS[id]=c.d;return c.d;}return null;}
+function stationBody(id){
+  var s=findSt(id);if(!s)return '';
+  var d=detGet(id),f=set.fuel,dc=discFor(s);
+  var h='<h3>'+esc(title(s))+'</h3><small class="hint">'+esc(addr(d||s))+(n(s.dist)?' · '+km(s.dist):'')+'</small>'+
+    '<div class="prices3">'+FUELS.map(function(k){return '<div class="'+(k===f?'on':'')+'"><small>'+FUEL[k]+'</small><b>'+pr(s[k])+'</b></div>';}).join('')+'</div>'+
+    (dc&&n(s[f])?'<div class="srow"><small>Mit deinem Rabatt (−'+ct(dc)+' ct pro Liter) zahlst du für '+FUEL[f]+' <b style="color:var(--fg)">'+eur(effP(s,f),3)+'</b>.</small></div>':'')+
+    '<div class="status"><span class="dot'+(s.isOpen?'':' off')+'"></span>'+(s.isOpen?'Jetzt geöffnet':'Jetzt geschlossen')+(d&&d.wholeDay?' · rund um die Uhr':'')+'</div>';
+  if(d&&d.openingTimes&&d.openingTimes.length)h+='<div class="srow"><b>Öffnungszeiten</b><div class="otimes">'+d.openingTimes.map(function(o){return '<span>'+esc(o.text)+'</span><span>'+esc(String(o.start).slice(0,5))+' – '+esc(String(o.end).slice(0,5))+'</span>';}).join('')+'</div></div>';
+  else if(!d)h+='<div class="srow">'+(detBusy[id]?'<small><span class="spin"></span> Öffnungszeiten werden geladen …</small>':'<b>Öffnungszeiten</b><button class="btn sm" data-act="loaddet" data-id="'+esc(id)+'">Öffnungszeiten laden</button><small>Tankerkönig erlaubt nur 1 Abfrage pro Minute, deshalb lädt Fox Tank sie nur auf Wunsch und merkt sie sich dann 2 Wochen.</small>')+'</div>';
+  h+=detourBox(s);
+  if(isFav(id)&&hist){var pt=pattern([id],f),hc=histChart(id,f);h+='<div class="srow"><b>Preisverlauf '+FUEL[f]+'</b>'+(hc||'')+'<small>'+patternText(pt)+'</small>'+hourBars(pt)+'</div>';}
+  else if(isFav(id))h+='<div class="srow"><small><span class="spin"></span> Preisverlauf wird geladen …</small></div>';
+  h+='<div class="row"><button class="btn pri" style="flex:1" data-act="navi" data-id="'+esc(id)+'">'+ic('nav')+'Route</button>'+
+    '<button class="btn" style="flex:1" data-act="fav" data-id="'+esc(id)+'">'+ic('star')+(isFav(id)?'Favorit ✓':'Favorit')+'</button></div>'+
+    '<button class="btn wide" data-act="gmaps" data-id="'+esc(id)+'">'+ic('map')+'In Google Maps zeigen</button>'+
+    '<button class="btn wide" data-act="tanked" data-id="'+esc(id)+'">'+ic('book')+'Hier getankt – ins Tankbuch</button>';
+  return h;
+}
+function refreshStation(id){var sh=$('#sheet');if(sh.classList.contains('open')&&sh.dataset.sid===id){var st=sh.scrollTop;openSheet(stationBody(id));sh.dataset.sid=id;sh.scrollTop=st;}}
+async function loadDetail(id){
+  if(detBusy[id]||detGet(id))return;
+  detBusy[id]=true;refreshStation(id);
+  try{
+    var j=await api('detail.php',{id:id}),d=j.station||{};
+    d={name:titleCase(d.name),brand:String(d.brand||'').trim(),street:titleCase(d.street),houseNumber:d.houseNumber,place:titleCase(d.place),openingTimes:d.openingTimes||[],wholeDay:!!d.wholeDay};
+    DAYS[id]=d;DET[id]={at:Date.now(),d:d};
+    var ks=Object.keys(DET);if(ks.length>60){ks.sort(function(a,b){return DET[a].at-DET[b].at;});ks.slice(0,ks.length-60).forEach(function(k){delete DET[k];});}
+    save('ft-det',DET);
+  }catch(e){toast(errText(e),5000);}
+  detBusy[id]=false;refreshStation(id);
+}
 async function stationSheet(id){
   var s=findSt(id);if(!s)return;
-  function body(d){
-    var x=d||s;
-    var h='<h3>'+esc(title(x))+'</h3><small class="hint">'+esc(addr(x))+(n(s.dist)?' · '+km(s.dist):'')+'</small>'+
-      '<div class="prices3">'+FUELS.map(function(k){return '<div class="'+(k===set.fuel?'on':'')+'"><small>'+FUEL[k]+'</small><b>'+pr(x[k])+'</b></div>';}).join('')+'</div>'+
-      '<div class="status"><span class="dot'+(x.isOpen?'':' off')+'"></span>'+(x.isOpen?'Jetzt geöffnet':'Jetzt geschlossen')+(d&&d.wholeDay?' · rund um die Uhr':'')+'</div>';
-    if(d&&d.openingTimes&&d.openingTimes.length)h+='<div class="srow"><b>Öffnungszeiten</b><div class="otimes">'+d.openingTimes.map(function(o){return '<span>'+esc(o.text)+'</span><span>'+esc(String(o.start).slice(0,5))+' – '+esc(String(o.end).slice(0,5))+'</span>';}).join('')+'</div></div>';
-    else if(!d)h+='<div class="srow"><small><span class="spin"></span> Öffnungszeiten werden geladen …</small></div>';
-    h+=detourBox(s);
-    if(isFav(id)&&hist){var pt=pattern([id],set.fuel),hc=histChart(id,set.fuel);h+='<div class="srow"><b>Preisverlauf '+FUEL[set.fuel]+'</b>'+(hc||'')+'<small>'+patternText(pt)+'</small>'+hourBars(pt)+'</div>';}
-    else if(isFav(id))h+='<div class="srow"><small><span class="spin"></span> Preisverlauf wird geladen …</small></div>';
-    h+='<div class="row"><button class="btn pri" style="flex:1" data-act="navi" data-id="'+esc(id)+'">'+ic('nav')+'Route</button>'+
-      '<button class="btn" style="flex:1" data-act="fav" data-id="'+esc(id)+'">'+ic('star')+(isFav(id)?'Favorit ✓':'Favorit')+'</button></div>'+
-      '<button class="btn wide" data-act="gmaps" data-id="'+esc(id)+'">'+ic('map')+'In Google Maps zeigen</button>'+
-      '<button class="btn wide" data-act="tanked" data-id="'+esc(id)+'">'+ic('book')+'Hier getankt – ins Tankbuch</button>';
-    return h;
-  }
-  openSheet(body(DAYS[id]));$('#sheet').dataset.sid=id;
-  if(isFav(id)&&!hist){await loadHist();if($('#sheet').classList.contains('open')&&$('#sheet').dataset.sid===id){openSheet(body(DAYS[id]));$('#sheet').dataset.sid=id;}}
-  if(DAYS[id])return;
-  try{
-    var j=await api('detail.php',{id:id});var d=j.station;
-    d.name=titleCase(d.name);d.street=titleCase(d.street);d.place=titleCase(d.place);d.brand=String(d.brand||'').trim();
-    DAYS[id]=d;
-    if($('#sheet').classList.contains('open')&&$('#sheet').dataset.sid===id){openSheet(body(d));$('#sheet').dataset.sid=id;}
-  }catch(e){}
+  openSheet(stationBody(id));$('#sheet').dataset.sid=id;
+  if(isFav(id)&&!hist){await loadHist();refreshStation(id);}
+  /* automatisch nur, wenn gerade keine Wartezeit läuft */
+  if(!detGet(id)&&(await tkWaitMs())<800)loadDetail(id);
 }
 
 /* ================= Favoriten ================= */
@@ -587,15 +675,33 @@ function toggleFav(id){
     var s=findSt(id);if(!s)return;
     if(favs.length>=10){toast('Höchstens 10 Favoriten (mehr erlaubt Tankerkönig pro Abfrage nicht).',5000);return;}
     favs.push({id:s.id,name:s.name,brand:s.brand,street:s.street,houseNumber:s.houseNumber,place:s.place,lat:s.lat,lng:s.lng});saveFavs();
-    if(near){}toast('Als Favorit gemerkt ⭐');
+    if(favPrices&&favPrices.prices&&near&&near.stations.some(function(x){return x.id===s.id;})){favPrices.prices[s.id]={status:s.isOpen?'open':'closed',e5:s.e5,e10:s.e10,diesel:s.diesel};save('ft-favp',favPrices);}
+    toast('Als Favorit gemerkt ⭐');
   }
   syncAlarm();render();
   if($('#sheet').classList.contains('open')&&$('#sheet').dataset.sid===id)stationSheet(id);
 }
 var favBusy=false;
+/* Favoriten-Preise aus der Umkreisliste übernehmen, wenn alle drin sind – spart Tankerkönig-Abfragen */
+function favFromNear(apply){
+  if(!near||!favs.length)return false;
+  var P={},all=true;
+  favs.forEach(function(f){var x=near.stations.filter(function(y){return y.id===f.id;})[0];
+    if(x)P[f.id]={status:x.isOpen?'open':'closed',e5:x.e5,e10:x.e10,diesel:x.diesel};else all=false;});
+  if(!all)return false;
+  if(apply&&(!favPrices||near.at>favPrices.at)){
+    favPrices={at:near.at,prices:P,src:'near'};save('ft-favp',favPrices);
+    if(!isDemo())recordHist(P);
+    pushWidget();
+  }
+  return true;
+}
 async function loadFavPrices(force){
   if(!favs.length||favBusy)return;
-  if(favPrices&&Date.now()-favPrices.at<60000){if(force)toast('Die Preise sind von gerade eben.');return;}
+  var age=favPrices?Date.now()-favPrices.at:Infinity;
+  if(force&&age<60000){toast('Die Preise sind von gerade eben.');return;}
+  if(!force&&age<5*60000)return;
+  if(near&&Date.now()-near.at<(force?60000:5*60000)&&favFromNear(true)){render();return;}
   favBusy=true;render();
   try{
     var j=await api('prices.php',{ids:favs.map(function(f){return f.id;}).join(',')});
@@ -608,27 +714,30 @@ async function loadFavPrices(force){
 function viewFav(){
   var h=demoBox()+'<div class="row" style="justify-content:space-between"><h2>Favoriten</h2><button class="ib" data-act="favref" aria-label="Neu laden">'+(favBusy?'<span class="spin"></span>':ic('refresh'))+'</button></div>';
   if(!favs.length)return h+'<div class="empty"><svg class="i">'+'<use href="#i-star"/></svg><b>Noch keine Favoriten</b>Tipp bei einer Tankstelle auf den Stern. Bis zu 10 Stück, ihre Preise siehst du hier auf einen Blick.<button class="btn pri" data-act="tab" data-k="near">Tankstellen suchen</button></div>';
-  if(favPrices)h+='<p class="hint">Stand: '+ago(favPrices.at)+'</p>';
+  if(favPrices)h+='<p class="hint">Stand: '+ago(favPrices.at)+(favPrices.src==='near'?' (aus der Umkreisliste)':'')+'</p>';
+  h+=ampelBox('fav');
   h+=avgBox(null);
   if(hist&&!isDemo()){var pt=pattern(favs.map(function(f){return f.id;}),set.fuel);h+='<div class="box"><p class="lbl" style="margin:0">Beste Tankzeit · '+FUEL[set.fuel]+'</p><small style="color:var(--muted);font-size:13.5px">'+patternText(pt)+'</small>'+hourBars(pt)+(alarm.on?'':'<small class="hint">Tipp: Mit eingeschaltetem Preis-Alarm sammelt Fox Tank die Preise auch im Hintergrund, dann wird die Auswertung schneller genau.</small>')+'</div>';}
   var P=favPrices&&favPrices.prices||{};
-  var low={};FUELS.forEach(function(k){var m=99;favs.forEach(function(f){var p=P[f.id];if(p&&p.status==='open'&&n(p[k])&&p[k]<m)m=p[k];});low[k]=m;});
+  var low={};FUELS.forEach(function(k){var m=99;favs.forEach(function(f){var p=P[f.id];if(p&&p.status==='open'&&n(p[k])){var e=effP(f,k,p[k]);if(e<m)m=e;}});low[k]=m;});
   var l=favs.slice();
-  l.sort(function(a,b){var pa=P[a.id],pb=P[b.id];var x=pa&&pa.status==='open'&&n(pa[set.fuel])?pa[set.fuel]:99,y=pb&&pb.status==='open'&&n(pb[set.fuel])?pb[set.fuel]:99;return x-y;});
+  l.sort(function(a,b){var pa=P[a.id],pb=P[b.id];var x=pa&&pa.status==='open'&&n(pa[set.fuel])?effP(a,set.fuel,pa[set.fuel]):99,y=pb&&pb.status==='open'&&n(pb[set.fuel])?effP(b,set.fuel,pb[set.fuel]):99;return x-y;});
   h+=l.map(function(f){
-    var p=P[f.id]||{},open=p.status==='open';
-    return '<div class="fav" data-act="station" data-id="'+esc(f.id)+'"><div class="top"><div class="tx"><b>'+esc(title(f))+'</b><small><span class="dot'+(open?'':' off')+'"></span> '+(p.status?(open?'Geöffnet':p.status==='closed'?'Geschlossen':'Keine Preise'):'–')+' · '+esc(addr(f))+'</small></div>'+
+    var p=P[f.id]||{},open=p.status==='open',dc=discFor(f);
+    return '<div class="fav" data-act="station" data-id="'+esc(f.id)+'"><div class="top"><div class="tx"><b>'+esc(title(f))+(dc?' <span class="tag biz">−'+ct(dc)+' ct</span>':'')+'</b><small><span class="dot'+(open?'':' off')+'"></span> '+(p.status?(open?'Geöffnet':p.status==='closed'?'Geschlossen':'Keine Preise'):'–')+' · '+esc(addr(f))+'</small></div>'+
       '<button class="ib star on" data-act="fav" data-id="'+esc(f.id)+'" aria-label="Favorit entfernen">'+ic('star')+'</button></div>'+
-      '<div class="f3">'+FUELS.map(function(k){var v=p[k];return '<div class="'+(k===set.fuel?'on ':'')+(open&&n(v)&&v<=low[k]+0.0001&&favs.length>1?'low':'')+'"><small>'+FUEL[k]+'</small><b>'+pr(v)+'</b></div>';}).join('')+'</div></div>';
+      '<div class="f3">'+FUELS.map(function(k){var v=n(p[k])?effP(f,k,p[k]):p[k];return '<div class="'+(k===set.fuel?'on ':'')+(open&&n(v)&&v<=low[k]+0.0001&&favs.length>1?'low':'')+'"><small>'+FUEL[k]+'</small><b>'+pr(v)+'</b></div>';}).join('')+'</div></div>';
   }).join('');
-  return h+'<p class="src">Grün = günstigste deiner Favoriten · Preise: Tankerkönig (MTS-K), CC BY 4.0</p>';
+  return h+'<p class="src">Grün = günstigste deiner Favoriten'+((set.disc||[]).length?' · Preise mit deinen Rabatten':'')+' · Preise: Tankerkönig (MTS-K), CC BY 4.0</p>';
 }
 
 /* ================= Preis-Alarm ================= */
 var aState=null;
 function alarmConfig(){
-  var names={};favs.forEach(function(f){names[f.id]=title(f)+', '+(f.street||'');});
-  var c={key:set.key,fuel:set.fuel,limit:alarm.limit,ids:alarm.favs?favs.map(function(f){return f.id;}):[],names:names,area:!!(alarm.area&&alarm.home),rad:alarm.rad,quiet:alarm.quiet};
+  var names={},coords={},disc={};
+  favs.forEach(function(f){names[f.id]=title(f)+', '+(f.street||'');if(f.lat&&f.lng)coords[f.id]=[f.lat,f.lng];var d=discFor(f);if(d)disc[f.id]=d/100;});
+  var discBrands=(set.disc||[]).filter(function(d){return d.b&&d.ct>0;}).map(function(d){return [String(d.b).toLowerCase().trim(),d.ct/100];});
+  var c={key:set.key,fuel:set.fuel,limit:alarm.limit,ids:alarm.favs?favs.map(function(f){return f.id;}):[],names:names,coords:coords,disc:disc,discBrands:discBrands,area:!!(alarm.area&&alarm.home),rad:alarm.rad,quiet:alarm.quiet};
   if(alarm.home){c.lat=alarm.home.lat;c.lng=alarm.home.lng;}
   return c;
 }
@@ -655,9 +764,9 @@ function viewAlarm(){
     '<div class="srow line" style="padding:0;background:none"><div><b>Meine Favoriten</b><br><small>'+(favs.length?favs.length+' Tankstelle'+(favs.length>1?'n':''):'Noch keine, tipp bei Tankstellen auf den Stern')+'</small></div><input type="checkbox" class="sw" id="alFav"'+(alarm.favs?' checked':'')+' aria-label="Favoriten"></div>'+
     '<div class="srow line" style="padding:0;background:none"><div><b>Rund um einen Ort</b><br><small>'+(alarm.home?esc(alarm.home.name)+' · '+alarm.rad+' km':'Noch kein Ort gewählt')+'</small></div><input type="checkbox" class="sw" id="alArea"'+(alarm.area?' checked':'')+' aria-label="Rund um einen Ort"></div>'+
     (alarm.area?'<div class="row"><button class="btn sm" data-act="homehere">'+ic('loc')+'Aktueller Standort</button><button class="btn sm" data-act="homesearch">'+ic('search')+'Ort suchen</button></div><div class="chips">'+[2,5,10].map(function(r){return chip('arad',r,r+' km',alarm.rad===r);}).join('')+'</div>':'')+'</div>';
-  h+='<div class="box"><p class="lbl">Wie oft nachschauen?</p><div class="chips">'+[15,30,60].map(function(m){return chip('aint',m,m===60?'Stündlich':'Alle '+m+' Min.',alarm.interval===m);}).join('')+'</div>'+
+  h+='<div class="box"><p class="lbl">Wie oft nachschauen?</p><div class="chips">'+[30,60,120].map(function(m){return chip('aint',m,m===30?'Alle 30 Min.':m===60?'Stündlich':'Alle 2 Std.',alarm.interval===m);}).join('')+'</div>'+
     '<div class="srow line" style="padding:0;background:none"><div><b>Nachts Ruhe</b><br><small>Zwischen 22 und 6 Uhr keine Meldungen</small></div><input type="checkbox" class="sw" id="alQuiet"'+(alarm.quiet?' checked':'')+' aria-label="Nachts Ruhe"></div>'+
-    '<small class="hint">Du bekommst nur dann eine Meldung, wenn eine Tankstelle neu unter deinen Wunschpreis fällt. Android kann die Prüfung im Stromsparmodus etwas verschieben.</small></div>';
+    '<small class="hint">Du bekommst nur dann eine Meldung, wenn eine Tankstelle neu unter deinen Wunschpreis fällt – mit Knopf „Route starten“. Tankerkönig erlaubt nur 1 Abfrage pro Minute, deshalb fragt Fox Tank pro Prüfung nur einmal: Sind Favoriten und Ort an, kommen sie abwechselnd dran.'+((set.disc||[]).length?' Deine Rabatte werden eingerechnet.':'')+' Android kann die Prüfung im Stromsparmodus etwas verschieben.</small></div>';
   if(T){
     var a=aState||{};
     h+='<div class="box"><p class="lbl">Status</p>'+
@@ -745,7 +854,7 @@ function hasData(){return book.length||trips.length||costs.length||rems.length;}
 
 /* ================= Tankbuch-Ansicht mit 4 Bereichen ================= */
 function viewBook(){
-  var h='<div class="row" style="justify-content:space-between"><h2>Tankbuch</h2><button class="ib" data-act="exportsheet" aria-label="Export und Sicherung">'+ic('share')+'</button></div>';
+  var h='<div class="row" style="justify-content:space-between"><h2>Tankbuch</h2><div class="row"><button class="ib" data-act="bilanz" aria-label="Jahresbilanz">'+ic('chart')+'</button><button class="ib" data-act="exportsheet" aria-label="Export und Sicherung">'+ic('share')+'</button></div></div>';
   var due=remsDue().length;
   h+='<div class="seg sub">'+[['fuel','Tanken'],['trips','Fahrten'],['costs','Kosten'],['service','Service'+(due?' <span class="bdg">'+due+'</span>':'')]].map(function(p){return '<button data-act="bsub" data-k="'+p[0]+'" aria-pressed="'+(bookSub===p[0])+'">'+p[1]+'</button>';}).join('')+'</div>';
   var lb=lastBackup();
@@ -760,12 +869,13 @@ function viewFuel(){
   if(!book.length)return h+'<div class="empty"><svg class="i"><use href="#i-book"/></svg><b>Noch nichts eingetragen</b>Trag nach dem Tanken Liter, Preis und Kilometerstand ein, oder scanne einfach die Quittung. Fox Tank rechnet dir Verbrauch und Kosten aus.<button class="btn" data-act="importbackup">Sicherung einlesen</button></div>';
   var s=stats(),m=months(),mx=Math.max.apply(null,m.map(function(x){return x.v;}))||1,cur=m[m.length-1],yr=new Date().getFullYear(),bz=bizSum(yr);
   h+='<div class="stat">'+
-    '<div><small>Ø Verbrauch</small><b>'+(s.cons?num(s.cons,1):'–')+'<i>l/100 km</i></b></div>'+
+    '<div><small>Ø Verbrauch</small><b>'+(consOk(s.cons)?num(s.cons,1):'–')+'<i>l/100 km</i></b></div>'+
     '<div><small>Diesen Monat</small><b>'+eur(cur.v)+'</b></div>'+
     '<div><small>Ø Literpreis</small><b>'+(s.avgP?num(s.avgP,3):'–')+'<i>€</i></b></div>'+
     '<div><small>Gesamt ('+s.n+'×)</small><b>'+eur(s.tot,0)+'</b></div>'+
     (bz?'<div style="grid-column:1/-1" data-act="exportsheet"><small>Sprit geschäftlich '+yr+' · für den Steuerberater</small><b>'+eur(bz)+'</b></div>':'')+'</div>';
   if(!s.cons)h+='<p class="hint">Für den Verbrauch: zweimal voll tanken und jeweils den Kilometerstand eintragen.</p>';
+  else if(!consOk(s.cons))h+='<p class="hint">Der Verbrauch wirkt unplausibel ('+num(s.cons,1)+' l/100 km). Vermutlich fehlt eine Tankfüllung oder ein Kilometerstand. Bis dahin rechnet Fox Tank mit 7 l/100 km.</p>';
   h+='<div class="box"><p class="lbl" style="margin:0">Spritkosten pro Monat</p><div class="bars">'+m.map(function(x,i){return '<div class="bc'+(i===m.length-1?' now':'')+'"><span class="bv">'+(x.v?Math.round(x.v)+' €':'')+'</span><div class="b" style="height:'+Math.round(x.v/mx*90)+'%"></div><span class="bl">'+esc(x.lab)+'</span></div>';}).join('')+'</div></div>';
   h+='<div class="chips">'+chip('bfilter','all','Alle',bookFilter==='all')+chip('bfilter','biz','Geschäftlich',bookFilter==='biz')+chip('bfilter','priv','Privat',bookFilter==='priv')+'</div>';
   var list=book.map(function(x,i){return [x,i];}).filter(function(p){return bookFilter==='all'||(bookFilter==='biz'?p[0].biz:!p[0].biz);});
@@ -789,7 +899,7 @@ function deDate(ds){var p=String(ds).split('-');return p.length===3?p[2]+'.'+p[1
 var editI=-1,editPhoto=null,editPhotoChanged=false,editKind='fuel';
 function photoBox(){
   var b=$('#ePh');if(!b)return;
-  b.innerHTML=editPhoto?'<img src="'+editPhoto+'" alt="Beleg" data-act="photoview"><div class="row"><button class="btn sm" data-act="photopick" data-k="cam">'+ic('camera')+'Neu</button><button class="btn sm" data-act="photodel" style="color:var(--bad)">'+ic('trash')+'Entfernen</button></div>':
+  b.innerHTML=editPhoto?'<img src="'+editPhoto+'" alt="Beleg" data-act="photoview"><div class="row">'+(T?'<button class="btn sm" data-act="rescan">'+ic('scan')+'Werte lesen</button>':'')+'<button class="btn sm" data-act="photopick" data-k="cam">'+ic('camera')+'Neu</button><button class="btn sm" data-act="photodel" style="color:var(--bad)">'+ic('trash')+'Entfernen</button></div>':
     '<div class="row"><button class="btn sm" data-act="photopick" data-k="cam">'+ic('camera')+'Foto machen</button><button class="btn sm" data-act="photopick" data-k="gal">'+ic('clip')+'Aus Galerie</button></div>';
 }
 function pickFile(accept,capture){return new Promise(function(ok){
@@ -798,9 +908,21 @@ function pickFile(accept,capture){return new Promise(function(ok){
   inp.addEventListener('change',function(){var f=inp.files&&inp.files[0];inp.remove();ok(f||null);});
   inp.click();
 });}
+/* Foto: in der App mit der Kamera-App direkt (zuverlässiger), sonst Dateiauswahl */
+async function getPhoto(){
+  if(T&&T.takePhoto){
+    try{var r=await T.takePhoto();return r&&r.data||null;}
+    catch(e){if(/cancel/i.test(errText(e)))return null;toast('Kamera: '+errText(e)+' – ich öffne die Auswahl.',4000);}
+  }
+  var f=await pickFile('image/*',true);if(!f)return null;
+  try{return await shrink(f);}catch(e){toast(errText(e));return null;}
+}
 async function pickPhoto(cam){
-  var f=await pickFile('image/*',cam);if(!f)return;
-  try{editPhoto=await shrink(f);editPhotoChanged=true;photoBox();}catch(e){toast(errText(e));}
+  var img=null;
+  if(cam)img=await getPhoto();
+  else{var f=await pickFile('image/*',false);if(!f)return;try{img=await shrink(f);}catch(e){toast(errText(e));return;}}
+  if(!img)return;
+  editPhoto=img;editPhotoChanged=true;photoBox();
 }
 async function storePhoto(id,old){
   if(!editPhotoChanged)return old?!!old.ph:false;
@@ -907,27 +1029,48 @@ function parseReceipt(rows){
 }
 async function scanReceipt(kind){
   if(!T){toast('Scannen geht nur in der App.');return;}
-  var f=await pickFile('image/*',true);if(!f)return;
-  var img;
-  try{img=await shrink(f);}catch(e){toast(errText(e));return;}
+  var img=await getPhoto();if(!img)return;
+  await applyScan(kind,img);
+}
+async function applyScan(kind,img){
+  if(!img)return;
   editPhoto=img;editPhotoChanged=true;photoBox();
   toast('Quittung wird gelesen …',3000);
   try{
     var res=await T.ocr({data:img});
     var r=parseReceipt(ocrRows(res)),got=[];
-    function fill(id,v,txt){var el=$('#'+id);if(el&&v){el.value=txt;got.push(txt);}}
+    function fill(id,v,val,label){var el=$('#'+id);if(el&&v){el.value=val;got.push(label||val);}}
     if(kind==='cost'){
-      fill('cA',r.t,fnum(r.t,2)+' €');if(r.d&&$('#cD')){$('#cD').value=r.d;got.push(deDate(r.d));}
+      fill('cA',r.t,fnum(r.t,2),fnum(r.t,2)+' €');if(r.d&&$('#cD')){$('#cD').value=r.d;got.push(deDate(r.d));}
     }else{
-      fill('eL',r.l,fnum(r.l,2));if(got.length)got[got.length-1]+=' l';
-      fill('eP',r.p,fnum(r.p,3));if(r.p)got[got.length-1]+=' €/l';
-      fill('eT',r.t,fnum(r.t,2));if(r.t)got[got.length-1]+=' €';
+      fill('eL',r.l,fnum(r.l,2),fnum(r.l,2)+' l');
+      fill('eP',r.p,fnum(r.p,3),fnum(r.p,3)+' €/l');
+      fill('eT',r.t,fnum(r.t,2),fnum(r.t,2)+' €');
       if(r.d&&$('#eD')){$('#eD').value=r.d;got.push(deDate(r.d));}
       if(r.st&&$('#eS')&&!$('#eS').value){$('#eS').value=r.st;got.push(r.st);}
       if(r.f){$('#sheet').dataset.ef=r.f;Array.prototype.forEach.call(document.querySelectorAll('#sheet [data-act="efuel"]'),function(x){x.setAttribute('aria-pressed',x.dataset.k===r.f);});got.push(FUEL[r.f]);}
     }
     toast(got.length?'Erkannt: '+got.join(' · ')+'. Bitte kurz prüfen.':'Nichts erkannt. Das Foto ist als Beleg gespeichert, trag die Werte bitte selbst ein.',6000);
-  }catch(e){toast('Lesen fehlgeschlagen: '+errText(e)+'. Das Foto bleibt als Beleg.',6000);}
+  }catch(e){
+    var m=errText(e);
+    if(/^model:|google play/i.test(m)){try{localStorage.removeItem('ft-ocrw');}catch(x){}toast('Die Texterkennung wird gerade einmalig von Google Play geladen. Das Foto ist gespeichert – tipp in einer Minute auf „Werte lesen“.',8000);}
+    else toast('Lesen fehlgeschlagen: '+m+'. Das Foto bleibt als Beleg.',6000);
+  }
+}
+
+/* ================= Start über App-Verknüpfung oder geteiltes Foto ================= */
+var sharedImg=null;
+function handleLaunch(ev){
+  var a=ev&&ev.action;if(!a)return;
+  closeSheet();
+  if(a==='scan'){bookSub='fuel';save('ft-bsub','fuel');go('book');entrySheet(-1);setTimeout(function(){scanReceipt('fuel');},400);}
+  else if(a==='trip'){bookSub='trips';save('ft-bsub','trips');go('book');tripSheet(-1);}
+  else if(a==='prices'){go('near');if(!set.place)quickPlace('here');else loadNear(false);}
+  else if(a==='image'&&ev.data){
+    sharedImg=ev.data;
+    openSheet('<h3>Beleg übernehmen</h3><img class="shimg" src="'+ev.data+'" alt="Geteiltes Foto"><div class="srow"><b>Was ist das?</b><div class="row"><button class="btn pri" data-act="shareas" data-k="fuel">'+ic('pump')+'Tankquittung</button><button class="btn" data-act="shareas" data-k="cost">'+ic('wrench')+'Rechnung (Werkstatt usw.)</button></div><small>Fox Tank liest die Werte aus und hängt das Foto als Beleg an.</small></div><button class="btn wide" data-act="close">Abbrechen</button>');
+  }
+  else if(a==='imageError')toast('Das geteilte Bild konnte ich nicht öffnen: '+(ev.error||''),6000);
 }
 
 /* ================= Fahrten (geschäftlich, Kilometerpauschale) ================= */
@@ -954,7 +1097,10 @@ function tripSheet(i,pre){
   openSheet('<h3>'+(i>=0?'Fahrt ändern':'Geschäftliche Fahrt')+'</h3>'+
     (fr.length?'<div class="srow"><b>Häufige Ziele</b><div class="chips">'+fr.map(function(x,k){return '<button class="chip" data-act="tripfill" data-k="'+k+'">'+esc(x.to)+' · '+(x.km||0)+' km</button>';}).join('')+'</div></div>':'')+
     '<div class="fg"><label>Datum<input id="tD" type="date" value="'+esc(t.d)+'"></label>'+inp('tK','Kilometer (einfach)',t.km||'','z. B. 18','numeric')+
-    inp('tF','Von',t.from,'z. B. Zuhause','',1)+inp('tT','Nach',t.to,'z. B. Kunde Müller, Göppingen','',1)+inp('tW','Zweck',t.why,'z. B. Lieferung, Beratung','',1)+'</div>'+
+    inp('tF','Von',t.from,'z. B. Zuhause','',1)+inp('tT','Nach',t.to,'Adresse oder Firma, Ort','',1)+'</div>'+
+    '<div class="chips">'+chip('tripfrom','here',ic('loc')+'Von hier',false)+(set.places&&set.places.home?chip('tripfrom','home',ic('home')+'Von Zuhause',false):'')+(set.places&&set.places.work?chip('tripfrom','work',ic('work')+'Von Arbeit',false):'')+'</div>'+
+    '<button class="btn wide" data-act="tripcalc">'+ic('nav')+'Kilometer ausrechnen</button><small class="hint" id="tInfo">Fox Tank sucht die Straßen-Kilometer über OpenStreetMap. Bitte danach kurz prüfen.</small>'+
+    '<div class="fg">'+inp('tW','Zweck',t.why,'z. B. Lieferung, Beratung','',1)+'</div>'+
     '<div class="srow line"><div><b>Hin und zurück</b><br><small>Kilometer werden verdoppelt</small></div><input type="checkbox" class="sw" id="tR"'+(t.ret?' checked':'')+' aria-label="Hin und zurück"></div>'+
     '<button class="btn pri wide" data-act="savetrip">Speichern</button>'+
     (i>=0?'<button class="btn wide" data-act="deltrip" style="color:var(--bad)">'+ic('trash')+'Löschen</button>':'<button class="btn wide" data-act="close">Abbrechen</button>'));
@@ -968,6 +1114,39 @@ function saveTrip(){
   if(old)trips[editI]=t;else trips.push(t);
   saveTrips();closeSheet();toast(old?'Geändert.':'Fahrt eingetragen ✓');render();
 }
+async function geocode(q){
+  var ql=q.trim().toLowerCase(),P=set.places||{};
+  if(/^(zuhause|daheim|home)$/.test(ql)){if(P.home)return P.home;throw new Error('Leg „Zuhause“ in den Einstellungen unter „Meine Orte“ fest oder gib die Adresse ein.');}
+  if(/^(arbeit|firma|work)$/.test(ql)){if(P.work)return P.work;throw new Error('Leg „Arbeit“ in den Einstellungen unter „Meine Orte“ fest oder gib die Adresse ein.');}
+  if(/^(hier|mein standort|standort)$/.test(ql)){var p=pos||await locate();return {lat:p.lat,lng:p.lng,name:'Mein Standort'};}
+  var r=JSON.parse(await getText('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=de&accept-language=de&q='+encodeURIComponent(q)));
+  if(!r||!r.length)throw new Error('„'+q+'“ nicht gefunden. Schreib den Ort dazu, z. B. „Hauptstraße 5, Göppingen“.');
+  return {lat:+r[0].lat,lng:+r[0].lon,name:String(r[0].display_name).split(', ').slice(0,3).join(', '),osm:1};
+}
+function airKm(a,b){var R=6371,dl=(b.lat-a.lat)*Math.PI/180,dn=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+async function routeKm(a,b){
+  var path=a.lng.toFixed(5)+','+a.lat.toFixed(5)+';'+b.lng.toFixed(5)+','+b.lat.toFixed(5)+'?overview=false';
+  var hosts=['https://router.project-osrm.org/route/v1/driving/','https://routing.openstreetmap.de/routed-car/route/v1/driving/'];
+  for(var i=0;i<hosts.length;i++){
+    try{var j=JSON.parse(await getText(hosts[i]+path));if(j&&j.code==='Ok'&&j.routes&&j.routes[0])return {km:j.routes[0].distance/1000,min:j.routes[0].duration/60};}catch(e){}
+  }
+  return null;
+}
+async function tripCalc(){
+  var from=$('#tF').value.trim(),to=$('#tT').value.trim(),btn=$('[data-act="tripcalc"]'),info=$('#tInfo');
+  if(!from||!to){toast('Bitte „Von“ und „Nach“ eintragen.');return;}
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Rechne …';
+  try{
+    var a=await geocode(from);if(a.osm)await sleep(1100);
+    var b=await geocode(to);
+    var r=await routeKm(a,b),est=false;
+    if(!r){r={km:airKm(a,b)*1.3,min:0};est=true;}
+    var kv=Math.max(1,Math.round(r.km));
+    if($('#tK'))$('#tK').value=kv;
+    if(info)info.innerHTML=esc(a.name)+' → '+esc(b.name)+': <b>'+kv+' km</b>'+(r.min?' (ca. '+Math.round(r.min)+' Min.)':'')+(est?' – geschätzt (Luftlinie × 1,3), der Routendienst war nicht erreichbar':'')+'. Bitte kurz prüfen.';
+  }catch(e){toast('Ausrechnen fehlgeschlagen: '+errText(e),6000);}
+  if(btn&&document.body.contains(btn)){btn.disabled=false;btn.innerHTML=ic('nav')+'Kilometer ausrechnen';}
+}
 function rateSheet(){
   openSheet('<h3>Kilometerpauschale</h3><div class="fg">'+inp('rR','Euro pro km',fnum(rate(),2),'0,30','decimal',1)+'</div><small class="hint">Üblich sind 0,30 € pro km. Was für dich gilt, sagt dir dein Steuerberater.</small><button class="btn pri wide" data-act="saverate">Speichern</button>');
 }
@@ -978,7 +1157,7 @@ function viewCosts(){
   var fuelY=book.filter(function(x){return inYear(x,yr);}).reduce(function(s,x){return s+(x.t||0);},0);
   var sumY=cy.reduce(function(s,c){return s+(c.amt||0);},0),bizY=cy.filter(function(c){return c.biz;}).reduce(function(s,c){return s+(c.amt||0);},0);
   var h='<button class="btn pri wide" data-act="newcost">'+ic('plus')+'Kosten eintragen</button>';
-  h+='<div class="stat"><div><small>Auto gesamt '+yr+'</small><b>'+eur(sumY+fuelY,0)+'</b></div><div><small>davon ohne Sprit</small><b>'+eur(sumY,0)+'</b></div>'+(bizY?'<div style="grid-column:1/-1" data-act="exportsheet"><small>Geschäftlich '+yr+' (ohne Sprit)</small><b>'+eur(bizY)+'</b></div>':'')+'</div>';
+  h+='<div class="stat"><div data-act="bilanz"><small>Auto gesamt '+yr+' ›</small><b>'+eur(sumY+fuelY,0)+'</b></div><div><small>davon ohne Sprit</small><b>'+eur(sumY,0)+'</b></div>'+(bizY?'<div style="grid-column:1/-1" data-act="exportsheet"><small>Geschäftlich '+yr+' (ohne Sprit)</small><b>'+eur(bizY)+'</b></div>':'')+'</div>';
   var byCat={};cy.forEach(function(c){byCat[c.cat]=(byCat[c.cat]||0)+(c.amt||0);});
   var cats=Object.keys(byCat).sort(function(a,b){return byCat[b]-byCat[a];});
   if(cats.length){var mx=byCat[cats[0]]||1;h+='<div class="box"><p class="lbl" style="margin:0">Nach Art ('+yr+')</p>'+cats.map(function(c){return '<div class="hb"><span>'+esc(c)+'</span><div><i style="width:'+Math.max(3,Math.round(byCat[c]/mx*100))+'%"></i></div><b>'+eur(byCat[c],0)+'</b></div>';}).join('')+'</div>';}
@@ -1090,6 +1269,58 @@ function syncRems(){
   T.setReminders({list:JSON.stringify(list),km:curKm()}).catch(function(){});
 }
 
+/* ================= Jahresbilanz ================= */
+function odoReadings(){return book.concat(costs).filter(function(x){return x.km>0;}).map(function(x){return {d:x.d,km:x.km};}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:a.km-b.km;});}
+/* gefahrene km im Jahr laut Kilometerständen */
+function kmInYear(Y){
+  var ys=String(Y),prev=null,first=null,last=null;
+  odoReadings().forEach(function(r){var y=r.d.slice(0,4);if(y<ys)prev=r;else if(y===ys){if(!first)first=r;last=r;}});
+  if(!last)return null;
+  var st=prev||first,v=last.km-st.km;
+  return v>0?{km:v,partial:!prev}:null;
+}
+function yearData(Y){
+  var ys=String(Y),fb=book.filter(function(x){return inYear(x,ys);}),cs=costs.filter(function(x){return inYear(x,ys);}),tr=trips.filter(function(x){return inYear(x,ys);});
+  var fuelE=fb.reduce(function(t,x){return t+(x.t||0);},0),lit=fb.reduce(function(t,x){return t+(x.l||0);},0),costE=cs.reduce(function(t,x){return t+(x.amt||0);},0),bizKm=tr.reduce(function(t,x){return t+tripKm(x);},0);
+  var now=new Date(),cur=Y===now.getFullYear(),mo=cur?now.getMonth()+1:12,k=kmInYear(Y),tot=fuelE+costE;
+  var e=book.slice().sort(byDate),lastFull=null,acc=0,ck=0,cl=0;
+  e.forEach(function(x){if(x.km){if(lastFull)acc+=x.l||0;if(x.full){if(lastFull&&x.km>lastFull.km&&inYear(x,ys)){ck+=x.km-lastFull.km;cl+=acc;}lastFull=x;acc=0;}}});
+  var byCat={};cs.forEach(function(c){byCat[c.cat]=(byCat[c.cat]||0)+(c.amt||0);});
+  var ms=[];for(var i=0;i<12;i++)ms.push({f:0,c:0});
+  fb.forEach(function(x){ms[+x.d.slice(5,7)-1].f+=x.t||0;});cs.forEach(function(x){ms[+x.d.slice(5,7)-1].c+=x.amt||0;});
+  return {Y:Y,cur:cur,mo:mo,n:fb.length,fuelE:fuelE,lit:lit,avgP:lit?fuelE/lit:null,costE:costE,tot:tot,perMonth:tot/mo,km:k,per100:k?tot/k.km*100:null,cons:ck&&consOk(cl/ck*100)?cl/ck*100:null,bizKm:bizKm,bizShare:k&&bizKm?bizKm/k.km:null,byCat:byCat,ms:ms,any:!!(fb.length||cs.length||tr.length)};
+}
+function delta(a,b,lowerGood){
+  if(a==null||b==null||!b)return '';
+  var p=Math.round((a-b)/b*100);if(!p)return '<span class="dl">±0 %</span>';
+  return '<span class="dl '+((lowerGood?p<0:p>0)?'g':'b')+'">'+(p>0?'+':'')+p+' %</span>';
+}
+function bilanzSheet(Y){
+  Y=Y||new Date().getFullYear();
+  var d=yearData(Y),p=yearData(Y-1),ys=years().map(Number);if(ys.indexOf(Y)<0)ys.push(Y);
+  var h='<h3>Jahresbilanz '+Y+'</h3><div class="chips">'+ys.sort(function(a,b){return b-a;}).map(function(y){return chip('bilyear',y,y,y===Y);}).join('')+'</div>';
+  if(!d.any){openSheet(h+'<div class="empty">Für '+Y+' gibt es noch keine Einträge.</div>');return;}
+  var pv=p.any;
+  h+='<div class="stat">'+
+    '<div><small>Auto gesamt'+(d.cur?' bisher':'')+'</small><b>'+eur(d.tot,0)+'</b></div>'+
+    '<div><small>Pro Monat</small><b>'+eur(d.perMonth,0)+'</b>'+(pv?delta(d.perMonth,p.perMonth,true):'')+'</div>'+
+    '<div><small>Pro 100 km</small><b>'+(d.per100!=null?eur(d.per100):'–')+'</b>'+(pv?delta(d.per100,p.per100,true):'')+'</div>'+
+    '<div><small>Gefahren</small><b>'+(d.km?d.km.km.toLocaleString('de-DE'):'–')+'<i>km</i></b>'+(pv&&!d.cur?delta(d.km&&d.km.km,p.km&&p.km.km):'')+'</div></div>';
+  var rows=[['Sprit',eur(d.fuelE),pv?eur(p.fuelE):'–'],['Tankfüllungen',d.n+'× · '+num(d.lit,0)+' l',pv?p.n+'× · '+num(p.lit,0)+' l':'–'],
+    ['Ø Literpreis',d.avgP?eur(d.avgP,3)+delta(d.avgP,pv?p.avgP:null,true):'–',pv&&p.avgP?eur(p.avgP,3):'–'],
+    ['Ø Verbrauch',d.cons?num(d.cons,1)+' l/100 km'+delta(d.cons,pv?p.cons:null,true):'–',pv&&p.cons?num(p.cons,1)+' l':'–'],
+    ['Weitere Kosten',eur(d.costE),pv?eur(p.costE):'–']];
+  Object.keys(d.byCat).sort(function(a,b){return d.byCat[b]-d.byCat[a];}).forEach(function(c){rows.push(['· '+c,eur(d.byCat[c]),pv&&p.byCat[c]?eur(p.byCat[c]):'–']);});
+  rows.push(['Geschäftliche Fahrten',d.bizKm?d.bizKm.toLocaleString('de-DE')+' km'+(d.bizShare?' ('+Math.round(d.bizShare*100)+' %)':''):'–',pv&&p.bizKm?p.bizKm.toLocaleString('de-DE')+' km':'–']);
+  h+='<div class="box"><div class="cmp"><span class="hd"></span><span class="hd r">'+Y+'</span><span class="hd r">'+(Y-1)+'</span>'+rows.map(function(r){return '<span>'+esc(r[0])+'</span><span class="r"><b>'+r[1]+'</b></span><span class="r pv">'+r[2]+'</span>';}).join('')+'</div></div>';
+  var mx=Math.max.apply(null,d.ms.map(function(m){return m.f+m.c;}))||1,lab='JFMAMJJASOND';
+  h+='<div class="box"><p class="lbl" style="margin:0">Kosten pro Monat '+Y+'</p><div class="bars y12">'+d.ms.map(function(m,i){var t=m.f+m.c;return '<div class="bc"><div class="bstack" style="height:'+Math.max(2,Math.round(t/mx*92))+'%">'+(m.c?'<i class="c" style="height:'+Math.round(m.c/(t||1)*100)+'%"></i>':'')+(m.f?'<i class="f" style="height:'+Math.round(m.f/(t||1)*100)+'%"></i>':'')+'</div><span class="bl">'+lab[i]+'</span></div>';}).join('')+'</div>'+
+    '<div class="lgd"><span><i style="background:var(--accent)"></i>Sprit</span><span><i style="background:#7c6cf0"></i>Weitere Kosten</span></div></div>';
+  h+='<small class="hint">Kilometer laut den Kilometerständen in Tankbuch und Kosten'+(d.km&&d.km.partial?' (ab dem ersten Eintrag des Jahres)':'')+'. Pro Monat'+(d.cur?' = bisher durch '+d.mo+' Monate':'')+'.</small>';
+  h+='<button class="btn pri wide" data-act="bilexp" data-k="'+Y+'">'+ic('share')+'Export für den Steuerberater '+Y+'</button>';
+  openSheet(h);
+}
+
 /* ================= Dateien speichern / teilen ================= */
 function b64utf8(s){return btoa(unescape(encodeURIComponent(s)));}
 async function deliver(name,mime,b64,how){
@@ -1127,7 +1358,7 @@ async function importBackup(){
     for(var k in ph){if(Object.prototype.hasOwnProperty.call(ph,k)){try{await photoPut(k,ph[k]);np++;}catch(e){}}}
     (j.favs||[]).forEach(function(fv){if(favs.length<10&&!isFav(fv.id))favs.push(fv);});
     if(j.alarm&&!alarm.limit)alarm=Object.assign(alarm,j.alarm,{on:false});
-    if(j.set){['fuel','rad','sort','view','kmRate','tankL','places'].forEach(function(k2){if(j.set[k2]!=null&&(k2!=='places'||!set.places||(!set.places.home&&!set.places.work)))set[k2]=j.set[k2];});}
+    if(j.set){['fuel','rad','sort','view','kmRate','tankL','places','disc','openOnly'].forEach(function(k2){if(j.set[k2]!=null&&(k2!=='places'||!set.places||(!set.places.home&&!set.places.work))&&(k2!=='disc'||!(set.disc||[]).length))set[k2]=j.set[k2];});}
     saveBook();saveTrips();saveCosts();saveRems();saveFavs();saveAlarm();saveSet();closeSheet();
     toast('Eingelesen: '+added+' neue Einträge'+(np?', '+np+' Belege':'')+' ✓',6000);
     go('book');
@@ -1195,6 +1426,9 @@ async function doPdf(how){
     doc.text('Erstellt am '+new Date().toLocaleDateString('de-DE')+' mit Fox Tank · Beträge brutto in EUR',M,y+6);doc.setTextColor(0);y+=16;
     doc.setFontSize(10);
     [['Sprit ('+r.length+' Tankfüllungen)',n2(sF,2)+' €'],['Weitere Autokosten ('+cs.length+')',n2(sC,2)+' €'],['Geschäftliche Fahrten: '+kmT.toLocaleString('de-DE')+' km × '+n2(rate(),2)+' €',n2(kmT*rate(),2)+' €']].forEach(function(p){doc.text(p[0],M,y);doc.text(p[1],W-M,y,{align:'right'});y+=6;});
+    var yk=kmInYear(+exp.year);
+    if(yk){doc.text('Gefahrene km laut Kilometerstand'+(yk.partial?' (ab erstem Eintrag)':''),M,y);doc.text(yk.km.toLocaleString('de-DE')+' km',W-M,y,{align:'right'});y+=6;
+      if(kmT){doc.text('Anteil geschäftlicher Fahrten',M,y);doc.text(Math.round(kmT/yk.km*100)+' %',W-M,y,{align:'right'});y+=6;}}
     doc.setFontSize(8);doc.setTextColor(110);doc.text('Ob Kilometerpauschale oder tatsächliche Kosten angesetzt werden, entscheidet der Steuerberater.',M,y+1);doc.setTextColor(0);y+=10;
     function section(title,cols,rows,sumRow){
       if(!rows.length)return;
@@ -1240,7 +1474,7 @@ async function loadHist(){
   return hist;
 }
 async function recordHist(prices){
-  if(T){try{await T.addHist({prices:JSON.stringify(prices)});}catch(e){}hist=null;return;}
+  if(T){try{await T.addHist({prices:JSON.stringify(prices)});}catch(e){}try{var r=await T.getHist();hist=JSON.parse(r.hist||'{}');}catch(e){}return;}
   var h=load('ft-hist',{}),now=Math.floor(Date.now()/60000),cut=now-35*1440;
   Object.keys(prices).forEach(function(id){var p=prices[id];if(!p||p.status!=='open')return;
     var a=(h[id]||[]).filter(function(x){return x[0]>=cut;});
@@ -1251,8 +1485,8 @@ async function recordHist(prices){
 var FI={e5:1,e10:2,diesel:3};
 /* Muster nach Uhrzeit: Abweichung vom Tagesmittel */
 function pattern(ids,fuel){
-  var fi=FI[fuel],byDay={},cnt=0;
-  ids.forEach(function(id){(hist&&hist[id]||[]).forEach(function(pt){var v=pt[fi];if(!v)return;var d=new Date(pt[0]*60000),k=id+'|'+d.toDateString();(byDay[k]=byDay[k]||[]).push([d.getHours(),v]);cnt++;});});
+  var fi=FI[fuel],byDay={},cnt=0,cut=regimeStartMin();
+  ids.forEach(function(id){(hist&&hist[id]||[]).forEach(function(pt){var v=pt[fi];if(!v||pt[0]<cut)return;var d=new Date(pt[0]*60000),k=id+'|'+d.toDateString();(byDay[k]=byDay[k]||[]).push([d.getHours(),v]);cnt++;});});
   var hs=[],days={};for(var i=0;i<24;i++)hs.push([0,0]);
   Object.keys(byDay).forEach(function(k){var a=byDay[k];if(a.length<3)return;days[k.split('|')[1]]=1;var m=a.reduce(function(s,x){return s+x[1];},0)/a.length;a.forEach(function(x){hs[x[0]][0]+=x[1]-m;hs[x[0]][1]++;});});
   var nd=Object.keys(days).length,cov=hs.filter(function(x){return x[1];}).length;
@@ -1262,7 +1496,7 @@ function pattern(ids,fuel){
   return {ok:true,days:nd,best:av[0],worst:av[av.length-1],hours:hs.map(function(x){return x[1]?x[0]/x[1]:null;})};
 }
 function patternText(p){
-  if(!p.ok)return 'Ich sammle noch Preise'+(p.days?' ('+p.days+' Tag'+(p.days===1?'':'e')+')':'')+'. Faustregel: abends ist Sprit meist günstiger als morgens.';
+  if(!p.ok)return 'Ich sammle noch Preise'+(p.days?' ('+p.days+' Tag'+(p.days===1?'':'e')+')':'')+'. '+(rule12()?'Bis Jahresende gilt die 12-Uhr-Regel: kurz vor 12 Uhr ist es meist am günstigsten, ab 12 Uhr wird es teurer.':'Seit 2027 gibt es keine feste Uhrzeit mehr – Fox Tank lernt sie aus deinen Favoriten.');
   var diff=Math.round((p.worst.v-p.best.v)*100);
   return 'Meist am günstigsten gegen <b>'+p.best.h+'–'+(p.best.h+1)+' Uhr</b>, am teuersten gegen '+p.worst.h+' Uhr'+(diff>0?' (ca. '+diff+' Cent Unterschied)':'')+'. Grundlage: '+p.days+' Tage.';
 }
@@ -1284,18 +1518,62 @@ function histChart(id,fuel){
     '<div class="hlab"><span>min '+eur(mn,3)+'</span><span>max '+eur(mx,3)+'</span></div>';
 }
 
+/* ================= Tank-Ampel: Jetzt tanken oder warten? ================= */
+/* 12-Uhr-Regel (Kraftstoffpreisanpassungsgesetz): vom 1.4.2026 bis 31.12.2026 durften Tankstellen
+   nur um 12 Uhr erhöhen. Seit 1.1.2027 wieder jederzeit – dann zählen nur die eigenen Daten. */
+var RULE12=['2026-04-01','2027-01-01'];
+function rule12(){var t=todayStr();return t>=RULE12[0]&&t<RULE12[1];}
+function regimeStartMin(){var t=todayStr(),st=t>=RULE12[1]?RULE12[1]:t>=RULE12[0]?RULE12[0]:'2000-01-01';return Math.floor(new Date(st+'T00:00:00').getTime()/60000);}
+function refPrice(scope){
+  var f=set.fuel,best=null,P=scope!=='near'&&favPrices&&Date.now()-favPrices.at<3*3600e3?favPrices.prices:null;
+  if(P)favs.forEach(function(fv){var p=P[fv.id];if(p&&p.status==='open'&&n(p[f])){var e=effP(fv,f,p[f]);if(!best||e<best.p)best={p:e,raw:p[f],id:fv.id,name:title(fv)};}});
+  if(!best&&near&&Date.now()-near.at<3*3600e3)near.stations.forEach(function(x){if(x.isOpen&&n(x[f])){var e=effP(x,f);if(!best||e<best.p)best={p:e,raw:x[f],id:x.id,name:title(x)};}});
+  return best;
+}
+function weekAvg(id,f){var fi=FI[f],cut=Math.floor(Date.now()/60000)-7*1440,a=(hist&&hist[id]||[]).filter(function(x){return x[0]>=cut&&x[fi];});if(a.length<6)return null;return a.reduce(function(t,x){return t+x[fi];},0)/a.length;}
+function ampel(scope){
+  var f=set.fuel,now=new Date(),h=now.getHours(),mi=h*60+now.getMinutes(),L=tankL(),ref=refPrice(scope);
+  var ids=favs.map(function(x){return x.id;}),pt=(hist&&ids.length&&!isDemo())?pattern(ids,f):{ok:false};
+  var px=ref?' Gerade '+eur(ref.p,3)+' bei '+esc(ref.name)+'.':'';
+  if(pt.ok){
+    var cur=pt.hours[h];
+    for(var d=1;d<4&&cur==null;d++){cur=pt.hours[(h+d)%24];if(cur==null)cur=pt.hours[(h+24-d)%24];}
+    var best=null;
+    for(var k=1;k<=14;k++){var hh=(h+k)%24;if(hh<6||hh>21)continue;var v=pt.hours[hh];if(v==null)continue;if(!best||v<best.v)best={h:hh,v:v,tom:h+k>=24};}
+    var gain=best&&cur!=null?Math.round((cur-best.v)*100):0;
+    var wa=ref?weekAvg(ref.id,f):null,below=wa!=null?Math.round((wa-ref.raw)*100):null;
+    var src='Aus den Preisen deiner Favoriten ('+pt.days+' Tage'+(todayStr()>=RULE12[1]?' seit 1.1.2027':'')+')';
+    if(gain>=4)return {lvl:'wait',t:'Lieber warten',s:'Meist wird es '+(best.tom?'morgen':'heute')+' gegen '+best.h+' Uhr ca. '+gain+' Cent günstiger'+(L?' – bei '+L+' l etwa '+eur(gain/100*L)+'.':'.')+px,src:src};
+    if(gain<=1||(below!=null&&below>=2))return {lvl:'go',t:'Jetzt tanken',s:(below!=null&&below>=2?'Der Preis liegt '+below+' Cent unter dem Schnitt der letzten 7 Tage.':'Später wird es '+(best&&best.tom?'bis morgen':'heute')+' kaum günstiger.')+px,src:src};
+    return {lvl:'ok',t:'Geht in Ordnung',s:'Gegen '+best.h+' Uhr wäre es meist ca. '+gain+' Cent günstiger.'+px,src:src};
+  }
+  if(rule12()){
+    var r='Faustregel nach ADAC-Auswertung · gilt nur noch bis 31.12.2026, dann fällt die 12-Uhr-Regel weg';
+    if(mi<5*60)return {lvl:'ok',t:'Geht in Ordnung',s:'Nachts liegen die Preise etwa im Tagesschnitt. Ab 5 Uhr wird es günstiger, am günstigsten kurz vor 12 Uhr.'+px,src:r};
+    if(mi<12*60)return {lvl:'go',t:'Jetzt tanken',s:'Bis 12 Uhr sind die Preise niedrig. Um 12 Uhr dürfen Tankstellen erhöhen, dann wird es meist deutlich teurer.'+(mi>=11*60?' Nicht mehr lange bis 12!':'')+px,src:r};
+    if(mi<17*60+30)return {lvl:'wait',t:'Lieber warten',s:'Seit 12 Uhr sind die Preise meist deutlich höher. Bis zum Abend sinken sie wieder, am günstigsten ist es morgen Vormittag.'+px,src:r};
+    return {lvl:'ok',t:'Geht in Ordnung',s:'Abends liegen die Preise wieder unter dem Tagesschnitt. Noch günstiger ist es morgen Vormittag vor 12 Uhr.'+px,src:r};
+  }
+  return {lvl:'none',t:'Fox Tank lernt noch',s:'Seit 1. Januar 2027 dürfen Tankstellen ihre Preise wieder jederzeit erhöhen. Die beste Zeit lerne ich aus den Preisen deiner Favoriten'+(!favs.length?' – merke dir dazu ein paar Tankstellen mit dem Stern.':alarm.on?' – das dauert ein paar Tage.':' – am schnellsten mit eingeschaltetem Preis-Alarm.')+px,src:'Noch zu wenig eigene Daten'};
+}
+function ampelBox(scope){
+  var a=ampel(scope);
+  return '<div class="ampel '+a.lvl+'" aria-label="Tank-Ampel: '+esc(a.t)+'"><div class="al"><i></i><i></i><i></i></div><div class="tx"><b>'+a.t+'</b><small>'+a.s+'</small><small class="src2">'+esc(a.src)+'</small></div></div>';
+}
+
 /* ================= Lohnt sich der Umweg? ================= */
 function tankL(){
   if(set.tankL)return set.tankL;
   var l=book.slice(0,6).map(function(x){return x.l;}).filter(n);
   return l.length?Math.round(l.reduce(function(s,v){return s+v;},0)/l.length):45;
 }
-function consumption(){var s=stats();return s.cons||7;}
+function consOk(c){return c>=3&&c<=25;}
+function consumption(){var s=stats();return consOk(s.cons)?s.cons:7;}
 function detour(s){
-  if(!near||!s||!s.isOpen||!n(s[set.fuel]))return null;
+  if(!near||!s||!s.isOpen||!n(s[set.fuel])||typeof s.dist!=='number')return null;
   var f=set.fuel,ref=near.stations.filter(function(x){return x.isOpen&&n(x[f]);}).sort(function(a,b){return a.dist-b.dist;})[0];
   if(!ref)return null;
-  var L=tankL(),extra=Math.max(0,(s.dist-ref.dist)*2*1.3),fuelCost=extra*consumption()/100*s[f],save=(ref[f]-s[f])*L;
+  var ps=effP(s,f),L=tankL(),extra=Math.max(0,(s.dist-ref.dist)*2*1.3),fuelCost=extra*consumption()/100*ps,save=(effP(ref,f)-ps)*L;
   return {ref:ref,L:L,extra:extra,cost:fuelCost,save:save,net:save-fuelCost,same:ref.id===s.id};
 }
 function detourBox(s){
@@ -1303,7 +1581,7 @@ function detourBox(s){
   if(d.same)return '<div class="srow"><b>Lohnt sich der Umweg?</b><small>Das ist die nächste offene Tankstelle, kein Umweg nötig.</small></div>';
   var good=d.net>0.3;
   return '<div class="srow"><b>Lohnt sich der Umweg? <span class="tag '+(good?'good':'')+'">'+(good?'Ja, '+eur(d.net)+' gespart':d.net>-0.3?'Kaum':'Nein')+'</span></b>'+
-    '<small>Gegenüber der nächsten Tankstelle ('+esc(title(d.ref))+', '+km(d.ref.dist)+') sparst du bei '+d.L+' l '+eur(d.save)+'. Der Umweg von ca. '+num(d.extra,1)+' km kostet etwa '+eur(d.cost)+' Sprit ('+num(consumption(),1)+' l/100 km). Unterm Strich: <b>'+(d.net>=0?'+':'')+eur(d.net)+'</b>.</small>'+
+    '<small>Gegenüber der nächsten Tankstelle ('+esc(title(d.ref))+', '+km(d.ref.dist)+') '+(d.save>=0?'sparst du bei '+d.L+' l '+eur(d.save):'zahlst du bei '+d.L+' l '+eur(-d.save)+' mehr')+'. Der Umweg von ca. '+num(d.extra,1)+' km kostet etwa '+eur(d.cost)+' Sprit ('+num(consumption(),1)+' l/100 km). Unterm Strich: <b>'+(d.net>=0?'+':'')+eur(d.net)+'</b>.</small>'+
     '<small><a href="#" data-act="tanklsheet">Tankmenge ändern</a></small></div>';
 }
 function tankLSheet(){
@@ -1315,9 +1593,9 @@ function pushWidget(){
   if(!T)return;
   var f=set.fuel,best=null,sub='';
   var P=favPrices&&favPrices.prices||{};
-  favs.forEach(function(fv){var p=P[fv.id];if(p&&p.status==='open'&&n(p[f])&&(!best||p[f]<best)){best=p[f];sub=title(fv)+', '+(fv.street||'');}});
+  favs.forEach(function(fv){var p=P[fv.id];if(p&&p.status==='open'&&n(p[f])){var e=effP(fv,f,p[f]);if(!best||e<best){best=e;sub=title(fv)+', '+(fv.street||'');}}});
   var what=FUEL[f]+' · Favoriten';
-  if(!best&&near){var c=near.stations.filter(function(s){return s.isOpen&&n(s[f]);}).sort(function(a,b){return a[f]-b[f];})[0];if(c){best=c[f];sub=title(c)+', '+km(c.dist);what=FUEL[f]+' · in der Nähe';}}
+  if(!best&&near){var c=near.stations.filter(function(x){return x.isOpen&&n(x[f]);}).sort(function(a,b){return effP(a,f)-effP(b,f);})[0];if(c){best=effP(c,f);sub=title(c)+', '+km(c.dist);what=FUEL[f]+' · in der Nähe';}}
   if(!best)return;
   T.setWidget({title:what+(isDemo()?' (Beispiel)':''),price:best.toFixed(3).replace('.',',')+' €',sub:sub}).catch(function(){});
 }
@@ -1409,12 +1687,16 @@ async function saveKey(){
   var k=($('#kIn').value||'').trim().toLowerCase();
   if(k&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(k)){toast('Der Schlüssel sieht nicht richtig aus. Er hat 36 Zeichen mit Bindestrichen.',5000);return;}
   var old=set.key;set.key=k;
+  var btn=$('[data-act="savekey"]');if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span> Prüfe …';}
   try{
-    if(k){var p=pos||{lat:48.7,lng:9.45};await api('list.php',{lat:p.lat.toFixed(4),lng:p.lng.toFixed(4),rad:2,sort:'dist',type:'all'});}
+    favPrices=null;
+    if(k&&pos){var j=await api('list.php',{lat:pos.lat.toFixed(5),lng:pos.lng.toFixed(5),rad:set.rad,sort:'dist',type:'all'});setNear(j,pos);}
+    else if(k){await api('list.php',{lat:'48.7000',lng:'9.4500',rad:2,sort:'dist',type:'all'});near=null;}
+    else near=null;
     saveSet();closeSheet();toast(k?'Schlüssel funktioniert ✓ Jetzt siehst du echte Preise.':'Schlüssel gelöscht.');
-    near=null;favPrices=null;syncAlarm();
-    if(tab==='near')loadNear(false);else render();
-  }catch(e){set.key=old;toast('Prüfung fehlgeschlagen: '+errText(e),6000);}
+    syncAlarm();
+    if(tab==='near'&&!near)loadNear(false);else render();
+  }catch(e){set.key=old;if(btn){btn.disabled=false;btn.textContent='Speichern und prüfen';}toast('Prüfung fehlgeschlagen: '+errText(e),6000);}
 }
 async function settingsSheet(){
   await loadVer();
@@ -1423,15 +1705,34 @@ async function settingsSheet(){
     '<div class="srow"><b>Spritsorte</b><div class="seg">'+FUELS.map(function(k){return '<button data-act="fuel" data-k="'+k+'" aria-pressed="'+(set.fuel===k)+'">'+FUEL[k]+'</button>';}).join('')+'</div></div>'+
     (isNative()?'<button class="srow" style="border:0;text-align:left" data-act="upd"><b>App-Update</b><small>'+(appVer?'Version '+appVer.code+' · ':'')+'Tippen zum Prüfen'+(upd?' · Neu: '+upd.ver:'')+'</small></button>'+
     '<div class="srow line"><div><b>Updates automatisch suchen</b><br><small>Die Installation bestätigst du selbst</small></div><input type="checkbox" class="sw" id="autoUpd"'+(set.autoUpd?' checked':'')+' aria-label="Updates automatisch suchen"></div>':'')+
-    '<div class="srow"><b>Woher kommen die Preise?</b><small>Alle Tankstellen in Deutschland müssen ihre Preise an die Markttransparenzstelle für Kraftstoffe (MTS-K) melden. Fox Tank holt sie über Tankerkönig (Lizenz CC BY 4.0). Den Deutschland-Durchschnitt liefert benzinpreis-aktuell.de, dafür braucht es keinen Schlüssel. Die Preise können sich jederzeit ändern, an der Säule gilt der Preis dort.</small></div>'+
+    '<div class="srow"><b>Woher kommen die Preise?</b><small>Alle Tankstellen in Deutschland müssen ihre Preise an die Markttransparenzstelle für Kraftstoffe (MTS-K) melden. Fox Tank holt sie über Tankerkönig (Lizenz CC BY 4.0). Den Deutschland-Durchschnitt liefert benzinpreis-aktuell.de, dafür braucht es keinen Schlüssel. Die Preise können sich jederzeit ändern, an der Säule gilt der Preis dort. Tankerkönig erlaubt nur 1 Abfrage pro Minute – Fox Tank hält sich daran, damit dein Schlüssel nicht gesperrt wird. Deshalb wartet eine Aktualisierung manchmal kurz.</small></div>'+
     '<div class="srow"><b>Meine Orte</b><div class="row"><button class="btn sm" data-act="setplace" data-k="home">'+ic('home')+(set.places&&set.places.home?esc(set.places.home.name):'Zuhause festlegen')+'</button><button class="btn sm" data-act="setplace" data-k="work">'+ic('work')+(set.places&&set.places.work?esc(set.places.work.name):'Arbeit festlegen')+'</button></div><small>Für die Schnellauswahl im Tab Preise.</small></div>'+
     '<button class="srow" style="border:0;text-align:left" data-act="tanklsheet"><b>Umweg-Rechner</b><small>Tankmenge '+tankL()+' l · Verbrauch '+num(consumption(),1)+' l/100 km</small></button>'+
+    '<button class="srow" style="border:0;text-align:left" data-act="discsheet"><b>Meine Rabatte</b><small>'+((set.disc||[]).length?set.disc.map(function(d){return esc(d.b)+' −'+ct(d.ct)+' ct';}).join(' · '):'z. B. Tankkarte oder App-Gutschein – wird bei Preisen, Sortierung, Widget und Alarm abgezogen')+'</small></button>'+
     '<button class="srow" style="border:0;text-align:left" data-act="ratesheet"><b>Kilometerpauschale</b><small>'+num(rate(),2)+' € pro km</small></button>'+
     (isNative()?'<div class="srow"><b>Widget</b><small>Halte auf dem Startbildschirm eine freie Stelle gedrückt › Widgets › Fox Tank. Es zeigt den günstigsten Preis deiner Favoriten.</small></div>':'')+
     '<button class="srow" style="border:0;text-align:left" data-act="exportsheet"><b>Export &amp; Sicherung</b><small>Tankbuch sichern oder einlesen, PDF für den Steuerberater'+(lastBackup()?' · zuletzt gesichert '+ago(lastBackup()):'')+'</small></button>'+
     '<div class="srow line"><div><b>Tankbuch löschen</b><br><small>'+book.length+' Einträge</small></div><button class="btn sm" data-act="clearbook">Löschen</button></div>'+
     '<p class="hint" style="text-align:center">Fox Tank · Design by <b style="color:var(--accent)">Mr.Fox</b></p>');
   var el=$('#autoUpd');if(el)el.addEventListener('change',function(e){set.autoUpd=e.target.checked;saveSet();});
+}
+
+function discSheet(){
+  var Ld=set.disc||[],brands={};
+  if(near)near.stations.forEach(function(x){var b=String(x.brand||'').trim();if(b)brands[b]=(brands[b]||0)+1;});
+  var bl=Object.keys(brands).sort(function(a,b){return brands[b]-brands[a];}).slice(0,8);
+  openSheet('<h3>Meine Rabatte</h3><small class="hint">Gilt für alle Tankstellen, deren Marke oder Name den Text enthält (z. B. „Aral“). Fox Tank zieht den Betrag pro Liter ab – bei Preisen, Sortierung, Umweg-Rechner, Widget und Preis-Alarm.</small>'+
+    (Ld.length?'<div class="sl">'+Ld.map(function(d,i){return '<div class="en"><div class="tx"><b>'+esc(d.b)+'</b><small>−'+ct(d.ct)+' Cent pro Liter'+(d.note?' · '+esc(d.note):'')+'</small></div><button class="ib" data-act="discdel" data-i="'+i+'" aria-label="Rabatt löschen">'+ic('trash')+'</button></div>';}).join('')+'</div>':'')+
+    '<div class="srow"><b>Neuer Rabatt</b>'+(bl.length?'<div class="chips">'+bl.map(function(b){return '<button class="chip" data-act="discbrand" data-k="'+esc(b)+'">'+esc(b)+'</button>';}).join('')+'</div>':'')+
+    '<div class="fg">'+inp('dB','Marke','','z. B. Aral','',0)+inp('dC','Cent pro Liter','','z. B. 2','decimal',0)+inp('dN','Wofür? (optional)','','z. B. Tankkarte','',1)+'</div>'+
+    '<button class="btn pri wide" data-act="discadd">'+ic('plus')+'Hinzufügen</button></div>'+
+    '<button class="btn wide" data-act="close">Fertig</button>');
+}
+function discAdd(){
+  var b=($('#dB').value||'').trim(),c=pnum($('#dC').value),nt=($('#dN').value||'').trim();
+  if(!b||!(c>0&&c<50)){toast('Bitte Marke und Cent pro Liter eintragen, z. B. „Aral“ und 2.');return;}
+  set.disc=(set.disc||[]).filter(function(d){return String(d.b).toLowerCase()!==b.toLowerCase();});
+  set.disc.push({b:b,ct:Math.round(c*10)/10,note:nt});saveSet();syncAlarm();render();discSheet();toast('Rabatt gespeichert ✓');
 }
 
 /* ================= App-Update über GitHub ================= */
@@ -1507,7 +1808,9 @@ document.addEventListener('click',async function(e){
     case 'station':stationSheet(id);break;
     case 'navi':{var s=findSt(id);if(s)openExt('https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lng);break;}
     case 'tanked':{var s2=findSt(id);closeSheet();setTimeout(function(){entrySheet(-1,{p:s2&&n(s2[set.fuel])?s2[set.fuel]:0,st:s2?title(s2)+(s2.street?', '+s2.street:''):''});},260);break;}
-    case 'favref':favPrices&&Date.now()-favPrices.at>=60000?loadFavPrices(true):favPrices?toast('Die Preise sind von gerade eben.'):loadFavPrices(true);break;
+    case 'favref':loadFavPrices(true);break;
+    case 'openonly':set.openOnly=!set.openOnly;saveSet();render();break;
+    case 'loaddet':loadDetail(id);break;
     case 'lim':alarm.limit=Math.max(0.5,Math.round((alarm.limit+(+k)*0.01)*100)/100);saveAlarm();syncAlarm();render();break;
     case 'arad':alarm.rad=+k;saveAlarm();syncAlarm();render();break;
     case 'aint':alarm.interval=+k;saveAlarm();syncAlarm();render();break;
@@ -1515,11 +1818,22 @@ document.addEventListener('click',async function(e){
     case 'homesearch':placeSheet('home');break;
     case 'askn':if(T){try{await T.askNotify();}catch(x){}setTimeout(refreshAState,1500);}break;
     case 'testn':if(T){try{await T.testNotify();toast('Test-Nachricht gesendet.');}catch(x){toast(errText(x));}}break;
-    case 'checknow':if(T){if(!alarm.on){toast('Schalte den Alarm zuerst an.');break;}await syncAlarm();try{await T.checkNow();toast('Wird geprüft … das Ergebnis steht gleich unter Status.');setTimeout(refreshAState,8000);}catch(x){}}break;
+    case 'checknow':if(T){if(!alarm.on){toast('Schalte den Alarm zuerst an.');break;}await syncAlarm();try{await T.checkNow();toast('Wird geprüft … das Ergebnis steht in etwa einer Minute unter Status.',5000);setTimeout(refreshAState,8000);setTimeout(refreshAState,70000);}catch(x){}}break;
     case 'newentry':entrySheet(-1);break;
     case 'editentry':entrySheet(+b.dataset.i);break;
     case 'efuel':$('#sheet').dataset.ef=k;Array.prototype.forEach.call(document.querySelectorAll('#sheet [data-act="efuel"]'),function(x){x.setAttribute('aria-pressed',x.dataset.k===k);});break;
     case 'saveentry':saveEntry();break;
+    case 'rescan':applyScan(editKind==='cost'?'cost':'fuel',editPhoto);break;
+    case 'shareas':{var si=sharedImg;sharedImg=null;closeSheet();setTimeout(function(){if(k==='cost'){bookSub='costs';save('ft-bsub','costs');go('book');costSheet(-1);}else{bookSub='fuel';save('ft-bsub','fuel');go('book');entrySheet(-1);}applyScan(k==='cost'?'cost':'fuel',si);},280);break;}
+    case 'tripcalc':tripCalc();break;
+    case 'tripfrom':$('#tF').value=k==='home'?'Zuhause':k==='work'?'Arbeit':'Mein Standort';break;
+    case 'bilanz':bilanzSheet();break;
+    case 'bilyear':bilanzSheet(+k);break;
+    case 'bilexp':exp.year=+k;exportSheet();break;
+    case 'discsheet':discSheet();break;
+    case 'discadd':discAdd();break;
+    case 'discdel':set.disc.splice(+b.dataset.i,1);saveSet();syncAlarm();render();discSheet();break;
+    case 'discbrand':$('#dB').value=k;$('#dC').focus();break;
     case 'bsub':bookSub=k;save('ft-bsub',k);render();break;
     case 'scan':scanReceipt('fuel');break;
     case 'scancost':scanReceipt('cost');break;
@@ -1570,14 +1884,14 @@ document.addEventListener('click',async function(e){
   var lp=load('ft-near',null);if(lp&&lp.stations){near=lp;}
   if(set.place)pos={lat:set.place.lat,lng:set.place.lng,name:set.place.name};
   else{var l=load('ft-lastpos',null);if(l)pos={lat:l.lat,lng:l.lng,name:'Mein Standort'};}
-  if(near&&pos&&(near.lat!==pos.lat||near.lng!==pos.lng))near=null;
+  if(near&&pos&&!closeTo(near,pos))near=null;
 })();
 render();
 loadAvg();
 setTimeout(function(){$('#splash').classList.add('hide');},900);
 if(tab==='near'){
   if(set.place)loadNear(false);
-  else{usePos(true).then(function(){if(near&&(near.lat!==pos.lat||near.lng!==pos.lng))near=null;loadNear(false);}).catch(function(e){if(!near){var m=errText(e);lastErr=/permission/i.test(m)?'Erlaube Fox Tank den Standort oder such einen Ort aus.':'';render();}});}
+  else{usePos(true).then(function(){if(near&&!closeTo(near,pos))near=null;loadNear(false);}).catch(function(e){if(!near){var m=errText(e);lastErr=/permission/i.test(m)?'Erlaube Fox Tank den Standort oder such einen Ort aus.':'';render();}});}
 }else if(tab==='fav')loadFavPrices(false);
 else if(tab==='alarm')refreshAState();
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;loadAvg();if(tab==='alarm')refreshAState();});
@@ -1585,7 +1899,10 @@ if(alarm.on)syncAlarm();
 if(rems.length)syncRems();
 autoBackup();
 setTimeout(pushWidget,2500);
-if(tab==='fav')loadHist().then(function(){if(tab==='fav')render();});
+if(T&&T.addListener){try{T.addListener('launch',handleLaunch);}catch(e){}}
+/* Texterkennung über Google Play einmal vorab laden */
+if(T&&T.ocrWarm&&!load('ft-ocrw',0))setTimeout(function(){T.ocrWarm().then(function(){save('ft-ocrw',Date.now());}).catch(function(){});},8000);
+if(favs.length&&!isDemo())loadHist().then(function(){if(tab==='fav'||tab==='near')render();});
 if(isNative()&&set.autoUpd){
   var lastU=0;try{lastU=Number(localStorage.getItem('ft-upd-t')||0);}catch(e){}
   if(Date.now()-lastU>6*3600e3){try{localStorage.setItem('ft-upd-t',String(Date.now()));}catch(e){}setTimeout(function(){checkUpdate(false);},3000);}

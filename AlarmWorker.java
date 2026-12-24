@@ -43,12 +43,37 @@ public class AlarmWorker extends Worker {
     private static class Hit {
         String id;
         String name;
-        double price;
+        double price;   // dein Preis (Saeulenpreis minus Rabatt)
+        double raw;     // Saeulenpreis
+        double disc;
         double dist;
+        double lat;
+        double lng;
     }
 
-    // Widget: guenstigster offener Favorit
-    static void updateWidget(Context c, JSONObject pr, String fuel, JSONObject names) {
+    // Rabatt pro Marke, z. B. [["aral", 0.02]]
+    static double brandDisc(JSONArray list, String text) {
+        if (list == null) {
+            return 0;
+        }
+        String t = text.toLowerCase(Locale.ROOT);
+        double best = 0;
+        for (int i = 0; i < list.length(); i++) {
+            JSONArray e = list.optJSONArray(i);
+            if (e == null) {
+                continue;
+            }
+            String b = e.optString(0, "").toLowerCase(Locale.ROOT).trim();
+            double v = e.optDouble(1, 0);
+            if (!b.isEmpty() && t.contains(b) && v > best) {
+                best = v;
+            }
+        }
+        return best;
+    }
+
+    // Widget: guenstigster offener Favorit (mit deinem Rabatt)
+    static void updateWidget(Context c, JSONObject pr, String fuel, JSONObject names, JSONObject disc) {
         try {
             String bestId = null;
             double best = 99;
@@ -59,7 +84,7 @@ public class AlarmWorker extends Worker {
                 if (s == null || !"open".equals(s.optString("status")) || !(s.opt(fuel) instanceof Number)) {
                     continue;
                 }
-                double p = s.optDouble(fuel);
+                double p = s.optDouble(fuel) - (disc != null ? disc.optDouble(id, 0) : 0);
                 if (p > 0 && p < best) {
                     best = p;
                     bestId = id;
@@ -103,12 +128,26 @@ public class AlarmWorker extends Worker {
                 return Result.success();
             }
             JSONObject names = cfg.optJSONObject("names");
+            JSONObject coords = cfg.optJSONObject("coords");
+            JSONObject disc = cfg.optJSONObject("disc");
+            JSONArray discBrands = cfg.optJSONArray("discBrands");
+            JSONArray ids = cfg.optJSONArray("ids");
+            boolean doFav = ids != null && ids.length() > 0;
+            boolean doArea = cfg.optBoolean("area", false) && cfg.has("lat") && cfg.has("lng");
+            // Tankerkoenig erlaubt 1 Abfrage pro Minute: pro Durchgang nur eine Quelle, abwechselnd
+            if (doFav && doArea) {
+                int turn = sp.getInt("turn", 0);
+                sp.edit().putInt("turn", turn + 1).apply();
+                if (turn % 2 == 0) {
+                    doArea = false;
+                } else {
+                    doFav = false;
+                }
+            }
             List<Hit> hits = new ArrayList<>();
             int checked = 0;
 
-            // 1) Favoriten (hoechstens 10 pro Abruf)
-            JSONArray ids = cfg.optJSONArray("ids");
-            if (ids != null && ids.length() > 0) {
+            if (doFav) {
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < ids.length() && i < 10; i++) {
                     if (i > 0) {
@@ -116,16 +155,14 @@ public class AlarmWorker extends Worker {
                     }
                     sb.append(ids.getString(i));
                 }
-                JSONObject r = new JSONObject(TankPlugin.httpGet(BASE + "prices.php?ids=" + sb + "&apikey=" + URLEncoder.encode(key, "UTF-8")));
+                JSONObject r = new JSONObject(TankPlugin.tkGet(c, BASE + "prices.php?ids=" + sb + "&apikey=" + URLEncoder.encode(key, "UTF-8")));
                 if (!r.optBoolean("ok", false)) {
                     throw new Exception(r.optString("message", "Fehler bei Tankerkoenig"));
                 }
                 JSONObject pr = r.optJSONObject("prices");
                 if (pr != null) {
                     TankPlugin.addHistory(c, pr);
-                    updateWidget(c, pr, fuel, names);
-                }
-                if (pr != null) {
+                    updateWidget(c, pr, fuel, names, disc);
                     Iterator<String> it = pr.keys();
                     while (it.hasNext()) {
                         String id = it.next();
@@ -141,22 +178,23 @@ public class AlarmWorker extends Worker {
                         Hit h = new Hit();
                         h.id = id;
                         h.name = names != null ? names.optString(id, "Favorit") : "Favorit";
-                        h.price = ((Number) v).doubleValue();
+                        h.raw = ((Number) v).doubleValue();
+                        h.disc = disc != null ? disc.optDouble(id, 0) : 0;
+                        h.price = h.raw - h.disc;
                         h.dist = -1;
+                        JSONArray ll = coords != null ? coords.optJSONArray(id) : null;
+                        if (ll != null) {
+                            h.lat = ll.optDouble(0, 0);
+                            h.lng = ll.optDouble(1, 0);
+                        }
                         hits.add(h);
                     }
                 }
-            }
-
-            // 2) Umgebung eines festen Ortes
-            if (cfg.optBoolean("area", false) && cfg.has("lat") && cfg.has("lng")) {
-                if (ids != null && ids.length() > 0) {
-                    Thread.sleep(1500);
-                }
+            } else if (doArea) {
                 String url = BASE + "list.php?lat=" + cfg.getDouble("lat") + "&lng=" + cfg.getDouble("lng")
                     + "&rad=" + Math.min(25, Math.max(1, cfg.optDouble("rad", 5))) + "&sort=price&type=" + fuel
                     + "&apikey=" + URLEncoder.encode(key, "UTF-8");
-                JSONObject r = new JSONObject(TankPlugin.httpGet(url));
+                JSONObject r = new JSONObject(TankPlugin.tkGet(c, url));
                 if (!r.optBoolean("ok", false)) {
                     throw new Exception(r.optString("message", "Fehler bei Tankerkoenig"));
                 }
@@ -173,49 +211,47 @@ public class AlarmWorker extends Worker {
                         String brand = s.optString("brand", "").trim();
                         String nm = s.optString("name", "").trim();
                         h.name = (brand.isEmpty() ? nm : brand) + ", " + s.optString("street", "").trim();
-                        h.price = s.getDouble("price");
+                        h.raw = s.getDouble("price");
+                        h.disc = brandDisc(discBrands, brand + " " + nm);
+                        h.price = h.raw - h.disc;
                         h.dist = s.optDouble("dist", -1);
-                        boolean dup = false;
-                        for (Hit o : hits) {
-                            if (o.id.equals(h.id)) {
-                                dup = true;
-                                break;
-                            }
-                        }
-                        if (!dup) {
-                            hits.add(h);
-                        }
+                        h.lat = s.optDouble("lat", 0);
+                        h.lng = s.optDouble("lng", 0);
+                        hits.add(h);
                     }
                 }
             }
 
-            // Treffer unter dem Wunschpreis, jeweils nur bei neuem Tiefstand melden
+            // Nur bei neuem Tiefstand melden; Tankstellen, die diesmal nicht geprueft wurden, behalten ihren Stand
             JSONObject notified = new JSONObject(sp.getString("notified", "{}"));
             Hit best = null;
             int newCount = 0;
-            JSONObject next = new JSONObject();
             for (Hit h : hits) {
                 if (h.price > limit + 0.0001) {
+                    notified.remove(h.id);
                     continue;
                 }
                 double last = notified.optDouble(h.id, 99);
-                next.put(h.id, Math.min(last, h.price));
                 if (h.price < last - 0.0001) {
                     newCount++;
                     if (best == null || h.price < best.price) {
                         best = h;
                     }
                 }
+                notified.put(h.id, Math.min(last, h.price));
             }
-            sp.edit().putString("notified", next.toString()).apply();
+            sp.edit().putString("notified", notified.toString()).apply();
 
-            String msg = checked + " Preise geprueft";
+            String msg = checked + " Preise geprueft" + (doFav ? " (Favoriten)" : doArea ? " (Umgebung)" : "");
             if (best != null) {
                 String t = fuelName(fuel) + " für " + euro(best.price);
                 String text = best.name + (best.dist >= 0 ? String.format(Locale.GERMANY, " (%.1f km)", best.dist) : "")
+                    + (best.disc > 0 ? ". An der Säule " + euro(best.raw) + ", mit deinem Rabatt " + euro(best.price) : "")
                     + ". Dein Wunschpreis: " + euro(limit) + "."
                     + (newCount > 1 ? " Insgesamt " + newCount + " Tankstellen darunter." : "");
-                TankPlugin.notify(c, 100, t, text);
+                String route = (best.lat != 0 || best.lng != 0)
+                    ? "https://www.google.com/maps/dir/?api=1&destination=" + best.lat + "," + best.lng : null;
+                TankPlugin.notify(c, 100, t, text, TankPlugin.CHANNEL, route);
                 sp.edit().putLong("lastHit", System.currentTimeMillis()).putString("lastHitMsg", t + " – " + best.name).apply();
                 msg += ", Alarm: " + euro(best.price);
             }

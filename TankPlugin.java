@@ -1,6 +1,14 @@
 package de.foxtank.app;
 
 import android.Manifest;
+import android.app.Activity;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
+import java.io.FileInputStream;
+import java.util.Locale;
+import java.util.Random;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -98,6 +106,37 @@ public class TankPlugin extends Plugin {
         }
     }
 
+    // ---------- Tankerkoenig: hoechstens 1 Abfrage pro Minute (App + Hintergrund zusammen) ----------
+    static final long TK_GAP = 61000L;
+    static final Object TK_LOCK = new Object();
+
+    static long tkWaitMs(Context c) {
+        long last = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("tk_last", 0);
+        long w = last + TK_GAP - System.currentTimeMillis();
+        if (w > TK_GAP) {
+            w = TK_GAP; // Uhr wurde zurueckgestellt
+        }
+        return Math.max(0, w);
+    }
+
+    static String tkGet(Context c, String url) throws Exception {
+        synchronized (TK_LOCK) {
+            long w = tkWaitMs(c);
+            if (w > 0) {
+                Thread.sleep(w);
+            }
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("tk_last", System.currentTimeMillis()).commit();
+            return httpGet(url);
+        }
+    }
+
+    @PluginMethod
+    public void tkWait(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("ms", tkWaitMs(getContext()));
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void get(final PluginCall call) {
         final String url = call.getString("url", "");
@@ -105,12 +144,13 @@ public class TankPlugin extends Plugin {
             call.reject("Ungueltige Adresse");
             return;
         }
+        final boolean tk = url.contains("tankerkoenig.de");
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
                     JSObject r = new JSObject();
-                    r.put("body", httpGet(url));
+                    r.put("body", tk ? tkGet(getContext(), url) : httpGet(url));
                     call.resolve(r);
                 } catch (Exception e) {
                     call.reject(String.valueOf(e.getMessage()));
@@ -276,6 +316,10 @@ public class TankPlugin extends Plugin {
     }
 
     static void notify(Context c, int id, String title, String text, String channel) {
+        notify(c, id, title, text, channel, null);
+    }
+
+    static void notify(Context c, int id, String title, String text, String channel, String routeUrl) {
         ensureChannel(c);
         if (!canNotify(c)) {
             return;
@@ -293,6 +337,12 @@ public class TankPlugin extends Plugin {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pi);
+        if (routeUrl != null) {
+            Intent nav = new Intent(Intent.ACTION_VIEW, Uri.parse(routeUrl));
+            nav.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            b.addAction(0, "Route starten", PendingIntent.getActivity(c, 1000 + id, nav, fl));
+            b.addAction(0, "Fox Tank öffnen", pi);
+        }
         try {
             NotificationManagerCompat.from(c).notify(id, b.build());
         } catch (SecurityException e) {
@@ -367,7 +417,7 @@ public class TankPlugin extends Plugin {
         Constraints cons = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
         PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(AlarmWorker.class, interval, TimeUnit.MINUTES)
             .setConstraints(cons)
-            .setInitialDelay(2, TimeUnit.MINUTES)
+            .setInitialDelay(2 + new Random().nextInt(6), TimeUnit.MINUTES)
             .build();
         int lastInt = sp.getInt("interval", -1);
         wm.enqueueUniquePeriodicWork(WORK, lastInt == interval ? ExistingPeriodicWorkPolicy.KEEP : ExistingPeriodicWorkPolicy.UPDATE, req);
@@ -532,9 +582,197 @@ public class TankPlugin extends Plugin {
                     res.put("lines", lines);
                     call.resolve(res);
                 })
-                .addOnFailureListener(e -> call.reject("Texterkennung fehlgeschlagen: " + e.getMessage()));
+                .addOnFailureListener(e -> call.reject(ocrError(e)));
         } catch (Exception e) {
-            call.reject("Texterkennung nicht verfuegbar: " + e.getMessage());
+            call.reject(ocrError(e));
+        }
+    }
+
+    static String ocrError(Exception e) {
+        String m = String.valueOf(e.getMessage());
+        String l = m.toLowerCase(Locale.ROOT);
+        if (l.contains("download") || l.contains("waiting") || l.contains("module")) {
+            return "model: Die Texterkennung wird gerade einmalig von Google Play geladen.";
+        }
+        return "Texterkennung fehlgeschlagen: " + m;
+    }
+
+    // Laedt die Texterkennung (Google Play-Dienste) schon vorab, damit der erste Scan klappt
+    @PluginMethod
+    public void ocrWarm(final PluginCall call) {
+        try {
+            Bitmap bm = Bitmap.createBitmap(64, 32, Bitmap.Config.ARGB_8888);
+            bm.eraseColor(0xFFFFFFFF);
+            TextRecognizer rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+            rec.process(InputImage.fromBitmap(bm, 0))
+                .addOnSuccessListener(t -> call.resolve())
+                .addOnFailureListener(e -> call.reject(ocrError(e)));
+        } catch (Exception e) {
+            call.reject(ocrError(e));
+        }
+    }
+
+    // ---------- Bilder: verkleinern, drehen, als JPEG ----------
+    interface StreamSource {
+        InputStream open() throws Exception;
+    }
+
+    static String toDataUrl(StreamSource src) throws Exception {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        InputStream in = src.open();
+        BitmapFactory.decodeStream(in, null, o);
+        in.close();
+        int w = o.outWidth;
+        int h = o.outHeight;
+        if (w <= 0 || h <= 0) {
+            throw new Exception("Das ist kein Bild");
+        }
+        int sample = 1;
+        while (Math.max(w, h) / (sample * 2) >= 1600) {
+            sample *= 2;
+        }
+        BitmapFactory.Options o2 = new BitmapFactory.Options();
+        o2.inSampleSize = sample;
+        in = src.open();
+        Bitmap bm = BitmapFactory.decodeStream(in, null, o2);
+        in.close();
+        if (bm == null) {
+            throw new Exception("Bild nicht lesbar");
+        }
+        int rot = 0;
+        if (Build.VERSION.SDK_INT >= 24) {
+            try {
+                in = src.open();
+                ExifInterface ex = new ExifInterface(in);
+                in.close();
+                int or = ex.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+                if (or == ExifInterface.ORIENTATION_ROTATE_90) {
+                    rot = 90;
+                } else if (or == ExifInterface.ORIENTATION_ROTATE_180) {
+                    rot = 180;
+                } else if (or == ExifInterface.ORIENTATION_ROTATE_270) {
+                    rot = 270;
+                }
+            } catch (Exception e) {
+                // ohne Drehung weiter
+            }
+        }
+        float scale = Math.min(1f, 1600f / Math.max(bm.getWidth(), bm.getHeight()));
+        if (scale < 1f || rot != 0) {
+            Matrix m = new Matrix();
+            if (scale < 1f) {
+                m.postScale(scale, scale);
+            }
+            if (rot != 0) {
+                m.postRotate(rot);
+            }
+            Bitmap b2 = Bitmap.createBitmap(bm, 0, 0, bm.getWidth(), bm.getHeight(), m, true);
+            if (b2 != bm) {
+                bm.recycle();
+                bm = b2;
+            }
+        }
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        bm.compress(Bitmap.CompressFormat.JPEG, 75, bo);
+        bm.recycle();
+        return "data:image/jpeg;base64," + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+    }
+
+    // ---------- Kamera direkt (fuer Quittung scannen) ----------
+    private String camPath = null;
+
+    @PluginMethod
+    public void takePhoto(PluginCall call) {
+        try {
+            File dir = new File(getContext().getCacheDir(), "cam");
+            dir.mkdirs();
+            File f = new File(dir, "beleg-" + System.currentTimeMillis() + ".jpg");
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            camPath = f.getAbsolutePath();
+            getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("cam_path", camPath).apply();
+            startActivityForResult(call, i, "photoResult");
+        } catch (Exception e) {
+            call.reject("Kamera nicht verfuegbar: " + e.getMessage());
+        }
+    }
+
+    @ActivityCallback
+    private void photoResult(final PluginCall call, ActivityResult result) {
+        if (call == null) {
+            return;
+        }
+        if (result.getResultCode() != Activity.RESULT_OK) {
+            call.reject("cancel");
+            return;
+        }
+        final String p = camPath != null ? camPath : getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("cam_path", null);
+        if (p == null) {
+            call.reject("Foto nicht gefunden");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                String d = toDataUrl(() -> new FileInputStream(p));
+                new File(p).delete();
+                JSObject r = new JSObject();
+                r.put("data", d);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("Foto nicht lesbar: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    // ---------- Start ueber App-Verknuepfung oder geteiltes Bild ----------
+    @Override
+    public void load() {
+        try {
+            if (getActivity() != null) {
+                handleIntent(getActivity().getIntent());
+            }
+        } catch (Exception e) {
+            // ignorieren
+        }
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        handleIntent(intent);
+    }
+
+    private void handleIntent(final Intent intent) {
+        if (intent == null || intent.getBooleanExtra("fox_done", false)) {
+            return;
+        }
+        String action = intent.getAction();
+        Uri data = intent.getData();
+        if (Intent.ACTION_VIEW.equals(action) && data != null && "foxtank".equals(data.getScheme())) {
+            intent.putExtra("fox_done", true);
+            JSObject o = new JSObject();
+            o.put("action", data.getHost());
+            notifyListeners("launch", o, true);
+        } else if (Intent.ACTION_SEND.equals(action) && intent.getType() != null && intent.getType().startsWith("image/")) {
+            intent.putExtra("fox_done", true);
+            final Uri u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u == null) {
+                return;
+            }
+            new Thread(() -> {
+                JSObject o = new JSObject();
+                try {
+                    o.put("data", toDataUrl(() -> getContext().getContentResolver().openInputStream(u)));
+                    o.put("action", "image");
+                } catch (Exception e) {
+                    o.put("action", "imageError");
+                    o.put("error", String.valueOf(e.getMessage()));
+                }
+                notifyListeners("launch", o, true);
+            }).start();
         }
     }
 

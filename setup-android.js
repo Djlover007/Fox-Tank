@@ -58,6 +58,23 @@ if (!xml.includes('.FoxWidget')) {
     '    </receiver>\n    </application>');
   console.log('Widget eingetragen');
 }
+// Teilen-Ziel fuer Quittungsfotos + App-Verknuepfungen (App-Symbol lange druecken)
+if (!xml.includes('android.app.shortcuts')) {
+  const re = /(<activity[^>]*android:name="\.MainActivity"[\s\S]*?)(\s*<\/activity>)/;
+  if (!re.test(xml)) fail('MainActivity im Manifest nicht gefunden');
+  xml = xml.replace(re, '$1\n' +
+    '            <intent-filter>\n' +
+    '                <action android:name="android.intent.action.SEND" />\n' +
+    '                <category android:name="android.intent.category.DEFAULT" />\n' +
+    '                <data android:mimeType="image/*" />\n' +
+    '            </intent-filter>\n' +
+    '            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />$2');
+  console.log('Teilen-Ziel und Verknuepfungen eingetragen');
+}
+// Texterkennung ueber Google Play-Dienste (haelt die App klein)
+if (!xml.includes('com.google.mlkit.vision.DEPENDENCIES')) {
+  xml = xml.replace('</application>', '    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />\n    </application>');
+}
 if (!xml.includes('foxupdate')) {
   xml = xml.replace('</application>',
     '    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.foxupdate" android:exported="false" android:grantUriPermissions="true">\n' +
@@ -102,6 +119,34 @@ fs.writeFileSync(path.join(res, 'drawable', 'ic_stat_fox.xml'),
   '  <path android:fillColor="#FFFFFFFF" android:pathData="M12,10 L38,30 L62,30 L88,10 L93,50 L50,93 L7,50 Z" />\n' +
   '  <path android:fillColor="#FF000000" android:fillAlpha="0" android:pathData="M0,0" />\n' +
   '</vector>\n');
+// ---- App-Verknuepfungen ----
+const appId = ((fs.readFileSync(path.join('android', 'app', 'build.gradle'), 'utf8').match(/applicationId\s+"([^"]+)"/) || [])[1]) || pkg;
+const sc = (id, icon) =>
+  '  <shortcut android:shortcutId="' + id + '" android:enabled="true" android:icon="@drawable/' + icon + '"\n' +
+  '      android:shortcutShortLabel="@string/sc_' + id + '" android:shortcutLongLabel="@string/sc_' + id + '_long">\n' +
+  '    <intent android:action="android.intent.action.VIEW" android:targetPackage="' + appId + '"\n' +
+  '        android:targetClass="' + pkg + '.MainActivity" android:data="foxtank://' + id + '" />\n' +
+  '  </shortcut>\n';
+fs.writeFileSync(path.join(res, 'xml', 'shortcuts.xml'),
+  '<?xml version="1.0" encoding="utf-8"?>\n<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">\n' +
+  sc('scan', 'ic_sc_scan') + sc('trip', 'ic_sc_trip') + sc('prices', 'ic_sc_prices') + '</shortcuts>\n');
+fs.mkdirSync(path.join(res, 'values'), { recursive: true });
+fs.writeFileSync(path.join(res, 'values', 'fox_strings.xml'),
+  '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n' +
+  '    <string name="sc_scan">Quittung scannen</string>\n    <string name="sc_scan_long">Quittung scannen</string>\n' +
+  '    <string name="sc_trip">Fahrt eintragen</string>\n    <string name="sc_trip_long">Geschäftliche Fahrt eintragen</string>\n' +
+  '    <string name="sc_prices">Preise</string>\n    <string name="sc_prices_long">Günstigste Tankstellen</string>\n' +
+  '</resources>\n');
+const scIcon = (name, paths) => fs.writeFileSync(path.join(res, 'drawable', name + '.xml'),
+  '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n' +
+  '    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">\n' +
+  '  <path android:fillColor="#FFF57C1F" android:pathData="M24,0 A24,24 0 1,1 23.99,0 Z" />\n' +
+  '  <group android:translateX="12" android:translateY="12">\n' +
+  paths.map(d => '    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="' + d + '" />\n').join('') +
+  '  </group>\n</vector>\n');
+scIcon('ic_sc_scan', ['M4,8 V5 a1,1 0 0,1 1,-1 h3 M16,4 h3 a1,1 0 0,1 1,1 v3 M20,16 v3 a1,1 0 0,1 -1,1 h-3 M8,20 H5 a1,1 0 0,1 -1,-1 v-3 M7,12 h10']);
+scIcon('ic_sc_trip', ['M3,11 L21,3 L13,21 L11,13 Z']);
+scIcon('ic_sc_prices', ['M4,21 V5 a2,2 0 0,1 2,-2 h7 a2,2 0 0,1 2,2 v16 M3,21 h13 M7,7 h5 v4 H7 Z', 'M15,9 h2 a2,2 0 0,1 2,2 v6 a1.5,1.5 0 0,0 3,0 V8 l-3,-3']);
 fs.writeFileSync(path.join(res, 'xml', 'fox_paths.xml'),
   '<?xml version="1.0" encoding="utf-8"?>\n<paths>\n    <cache-path name="update" path="." />\n</paths>\n');
 
@@ -137,7 +182,7 @@ if (!g.includes('work-runtime')) {
   const g2 = g.replace(/^dependencies\s*\{\s*\n/m,
     'dependencies {\n' +
     "    implementation 'androidx.work:work-runtime:2.9.1'\n" +
-    "    implementation 'com.google.mlkit:text-recognition:16.0.1'\n");
+    "    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'\n");
   if (g2 === g) fail('dependencies { } in build.gradle nicht gefunden');
   g = g2;
   console.log('WorkManager eingetragen');
